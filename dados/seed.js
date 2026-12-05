@@ -1,23 +1,28 @@
 /**
- * Camada de dados: insere contas e salas exclusivamente para demonstracao local.
- * Senhas de demonstracao sao transformadas em hash bcrypt antes da persistencia.
+ * Camada de dados para preparar contas e salas de demonstração local.
+ * O seed valida as senhas e grava seus hashes bcrypt.
  */
 const bcrypt = require('bcrypt');
 const { abrirBanco } = require('./conexao');
 const { aplicarEsquema } = require('./esquema');
 
 /**
- * Preenche o banco com dados de demonstracao sem duplicar registros existentes.
- * @param {{admin: string, usuario: string}} [senhas] Senhas de demonstracao nao versionadas.
- * @returns {{usuarios: number, salas: number}} Total atual dos registros basicos.
- * @throws {Error} Se houver falha de restricao ou persistencia.
+ * Preenche o banco com dados de demonstração preservando os registros existentes.
+ * @param {import('better-sqlite3').Database} banco Conexão SQLite aberta.
+ * @param {{admin: string, usuario: string}} [senhas] Senhas de demonstração configuradas localmente.
+ * @returns {{usuarios: number, salas: number}} Total de registros básicos.
+ * @throws {Error} Se as senhas forem inválidas ou se a persistência falhar.
  */
 function popularBanco(banco, senhas = {
   admin: process.env.DEMO_ADMIN_PASSWORD,
   usuario: process.env.DEMO_USUARIO_PASSWORD,
 }) {
-  if (!senhas.admin || !senhas.usuario || senhas.admin.length < 12 || senhas.usuario.length < 12) {
-    throw new Error('Defina DEMO_ADMIN_PASSWORD e DEMO_USUARIO_PASSWORD com ao menos 12 caracteres no .env.');
+  // O bcrypt desconsidera os bytes após o limite. A validação preserva a senha inteira no login.
+  const invalida = [senhas.admin, senhas.usuario].some(senha =>
+    typeof senha !== 'string' || senha.length < 12 || Buffer.byteLength(senha, 'utf8') > 72
+  );
+  if (invalida) {
+    throw new Error('Defina DEMO_ADMIN_PASSWORD e DEMO_USUARIO_PASSWORD com ao menos 12 caracteres e até 72 bytes em UTF-8.');
   }
   const usuarios = [
     { nome: 'Administrador de Teste', email: 'admin@reservafacil.test', senha: senhas.admin, papel: 'administrador' },

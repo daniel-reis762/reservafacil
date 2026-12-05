@@ -7,7 +7,7 @@ const { abrirBanco } = require('../dados/conexao');
 /**
  * Retorna o estado basico de funcionamento da aplicacao.
  * @returns {{status: string, banco: string}} Informacao publica de disponibilidade.
- * @throws {Error} Se a conexao ao banco falhar.
+ * @throws {Error} Se houver falha de conexão ou na consulta de diagnóstico.
  */
 function consultarSaude() {
   const banco = abrirBanco();
