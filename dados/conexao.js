@@ -11,7 +11,7 @@ require('dotenv').config({ quiet: true });
  * Abre o banco local configurado para a aplicacao.
  * @param {string} [caminhoBanco] Caminho opcional para o arquivo SQLite.
  * @returns {import('better-sqlite3').Database} Conexao com chaves estrangeiras ativas.
- * @throws {Error} Quando nao e possivel criar o diretorio ou abrir o banco.
+ * @throws {Error} Se falhar a criação do diretório, a abertura do banco ou a ativação das chaves estrangeiras.
  */
 function abrirBanco(caminhoBanco = process.env.DB_PATH || path.join(__dirname, 'reservafacil.db')) {
   const caminhoResolvido = path.resolve(caminhoBanco);
@@ -21,4 +21,20 @@ function abrirBanco(caminhoBanco = process.env.DB_PATH || path.join(__dirname, '
   return banco;
 }
 
-module.exports = { abrirBanco };
+/**
+ * Executa uma operação síncrona e fecha a conexão mesmo em caso de falha.
+ * @template T
+ * @param {(banco: import('better-sqlite3').Database) => T} operacao Operação de dados.
+ * @returns {T} Resultado da operação.
+ * @throws {Error} Se houver falha na abertura, na operação ou no fechamento da conexão.
+ */
+function comBanco(operacao) {
+  const banco = abrirBanco();
+  try {
+    return operacao(banco);
+  } finally {
+    banco.close();
+  }
+}
+
+module.exports = { abrirBanco, comBanco };

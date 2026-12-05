@@ -2,38 +2,39 @@
 
 ## Objetivo
 
-Administrar salas de estudo e reuniao e permitir reservas de horarios sem conflitos. A regra principal e impedir duas reservas confirmadas para a mesma sala, data e horario.
+Administrar salas de estudo e reunião e permitir reservas de horários sem conflitos. A regra principal impede duas reservas confirmadas para a mesma sala, data e horário.
 
 ## Atores
 
-- **Usuario:** faz cadastro e login, consulta salas ativas, cria reservas, consulta e cancela suas reservas.
-- **Administrador:** faz login, gerencia salas e consulta relatorios e reservas administrativas.
+- **Usuário:** faz login e consulta o catálogo de salas, incluindo a situação de cada sala. Cadastro público, consulta da disponibilidade por horário e operações nas próprias reservas ficam para as próximas etapas.
+- **Administrador:** faz login e gerencia salas. Relatórios e consultas administrativas de reservas ficam para as próximas etapas.
 
-O cadastro publico nao oferece escolha de papel. Administradores de demonstracao sao preparados no seed.
+O cadastro público atribuirá o papel `usuario`. As contas de demonstração são preparadas pelo seed.
 
 ## Recursos e casos de uso
 
-- `usuarios`: nome, e-mail unico, senha em hash e papel.
-- `salas`: nome, localizacao, capacidade e situacao ativa/inativa. CRUD completo via API.
-- `reservas`: vincula usuario e sala em uma data e faixa de uma hora. Permite registrar, consultar e cancelar sem apagar historico.
+- `usuarios`: nome, e-mail único, hash da senha e papel.
+- `salas`: nome, localização, capacidade e situação ativa ou inativa. O CRUD está disponível pela API.
+- `reservas`: vincula usuário e sala em uma data e faixa de uma hora. A API de reservas permitirá registrar, consultar e cancelar mantendo o histórico.
 
 ## Regras de negocio
 
-- **RN01 — conflito:** duas reservas com status `confirmada` nao podem compartilhar sala, data e hora de inicio. A regra sera verificada no servico e ja possui protecao estrutural por indice unico parcial no SQLite.
-- **RN02 — propriedade:** usuario comum so pode consultar detalhes ou cancelar sua propria reserva, usando o ID extraido do JWT no servidor.
-- **RN03 — horario valido:** reservas apenas em horas inteiras de 8 a 19, para periodos de uma hora, em datas e horarios futuros, em salas ativas.
-- **RN04 — integridade do historico:** salas com reservas nao podem ser excluidas; cancelamento altera status e preserva o registro.
+- **RN01 — conflito.** Duas reservas com status `confirmada` não podem compartilhar sala, data e hora de início. Um índice único parcial já aplica a restrição no SQLite. O serviço de reservas também verificará a regra.
+- **RN02 — propriedade.** O serviço de reservas usará o ID extraído do JWT para permitir que usuários comuns consultem detalhes ou cancelem somente suas próprias reservas.
+- **RN03 — horário válido.** O serviço de reservas aceitará reservas em salas ativas para datas e horários futuros, em períodos de uma hora com início entre 8 e 19.
+- **RN04 — integridade do histórico:** o serviço recusa a exclusão de uma sala com reservas, inclusive canceladas. A chave estrangeira reforça a regra.
+- **Validação de salas:** nome único, nome e localização de 2 a 120 caracteres, capacidade inteira de 1 a 300 e atividade representada por `0` ou `1`. O serviço valida esses campos antes da gravação.
 
 ## Banco de dados
 
-Arquivo `dados/schema.sql`, com PK, FK, NOT NULL, CHECK, UNIQUE e indice unico parcial. Ao menos uma consulta com JOIN e uma com agregacao serao disponibilizadas por um servico e consumidas pela API na etapa de relatorios.
+O arquivo `dados/schema.sql` define PK, FK, NOT NULL, CHECK, UNIQUE e um índice único parcial. A etapa de relatórios disponibilizará ao menos uma consulta com JOIN e uma com agregação pela API.
 
 ## Interface e seguranca
 
-HTML, CSS e JavaScript nativos servidos pelo Express. Uso de `fetch`, `textContent`, quatro estados (carregando, vazio, erro e sucesso) e bloqueio de clique duplo.
+O Express serve a página de diagnóstico em HTML, CSS e JavaScript nativos. A interface de gestão deverá usar `fetch`, renderizar dados com `textContent`, mostrar os estados de carregamento, vazio, erro e sucesso e prevenir envios duplicados de formulários.
 
-Hash bcrypt, JWT, controle de acesso por papel, IDOR, validacao de entradas e mais duas defesas de seguranca: Helmet e limite de tentativas no login.
+O servidor usa bcrypt, JWT, controle de acesso por papel, validação de entradas, Helmet e limite de tentativas no login. A autorização por titularidade será aplicada às rotas de reservas.
 
 ## Limites do MVP
 
-Nao incluir pagamento, integracao com calendario externo, notificacoes por e-mail, recorrencia semanal ou multiplas horas por reserva. Esses recursos nao sao exigidos e aumentariam o risco de atraso.
+Pagamentos, integração com calendários, notificações por e-mail, recorrência semanal e reservas de várias horas ficam fora do escopo da AP2.
