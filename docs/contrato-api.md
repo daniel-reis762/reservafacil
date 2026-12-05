@@ -5,6 +5,7 @@
 | Método | Rota | Status previstos para a operação | Acesso |
 | --- | --- | --- | --- |
 | GET | `/api/health` | 200, 500 | Público |
+| POST | `/api/auth/cadastro` | 201, 400, 409, 429 | Público |
 | POST | `/api/auth/login` | 200, 400, 401, 429 | Público |
 | GET | `/api/salas` | 200, 401 | Autenticado |
 | GET | `/api/salas/:id` | 200, 400, 401, 404 | Autenticado |
@@ -18,9 +19,35 @@
 
 O diagnóstico retorna `{"status":"ok","banco":"conectado"}`. Para requisições com corpo, envie `Content-Type: application/json`.
 
+## Cadastro público
+
+Envie um objeto JSON em `POST /api/auth/cadastro` com exatamente três campos obrigatórios do tipo string.
+
+| Campo | Validação |
+| --- | --- |
+| `nome` | De 2 a 120 caracteres após remover espaços das extremidades |
+| `email` | Endereço válido de até 254 caracteres. O servidor remove espaços das extremidades, converte o valor para minúsculas e verifica o limite de 64 bytes em UTF-8 antes do `@` na forma normalizada |
+| `senha` | Ao menos 12 caracteres e até 72 bytes em UTF-8. O servidor preserva os caracteres e espaços da senha ao gerar o hash bcrypt de custo 12 |
+
+```json
+{"nome":"Maria Oliveira","email":"maria@exemplo.com","senha":"SenhaForte@2026"}
+```
+
+A resposta `201` inclui `Location: /api/usuarios/3` e `Cache-Control: no-store`. O cabeçalho identifica a conta criada. A consulta de usuários pela API fica fora desta etapa.
+
+```json
+{"id":3,"nome":"Maria Oliveira","email":"maria@exemplo.com","papel":"usuario"}
+```
+
+O servidor atribui o papel `usuario`. JSON malformado, corpo que não seja objeto, campos ausentes, valores inválidos e campos extras, como `papel` ou `role`, retornam `400`. E-mail já cadastrado, inclusive em outra caixa, retorna `409` com `{"erro":"E-mail já cadastrado."}`.
+
+O cadastro aceita 10 requisições por IP da conexão direta em 15 minutos, com contador próprio por processo. A contagem inclui JSON inválido. A resposta `429` inclui `Retry-After` em segundos. As respostas de erro do cadastro também incluem `Cache-Control: no-store`.
+
+A conta pode usar `POST /api/auth/login` imediatamente com o e-mail e a senha do cadastro.
+
 ## Login e autorização
 
-Envie `{"email":"usuario@reservafacil.test","senha":"<senha da conta>"}` para `POST /api/auth/login`. A senha é uma string de 1 a 72 bytes em UTF-8. O e-mail é comparado sem distinção entre maiúsculas e minúsculas no SQLite para caracteres ASCII.
+Envie `{"email":"usuario@reservafacil.test","senha":"<senha da conta>"}` para `POST /api/auth/login`. A senha é uma string não vazia de até 72 bytes em UTF-8. A busca do e-mail usa a comparação ASCII do SQLite e recorre à comparação de caixa Unicode quando necessário.
 
 O login bem-sucedido retorna `200`, com `Cache-Control: no-store` e este formato de resposta.
 
@@ -89,18 +116,15 @@ Erros retornam um objeto como `{"erro":"Sala não encontrada."}`.
 | 401 | Credenciais incorretas, token ausente, inválido ou expirado, ou conta do token ausente |
 | 403 | Papel insuficiente para a operação |
 | 404 | Sala ou rota inexistente, ou reserva ausente ou fora do escopo do titular |
-| 409 | Nome de sala duplicado, exclusão de sala com histórico, conflito de horário, sala inativa ou reserva própria já cancelada |
+| 409 | E-mail já cadastrado, nome de sala duplicado, exclusão de sala com histórico, conflito de horário, sala inativa ou reserva própria já cancelada |
 | 413 | Corpo acima de 32 KB |
 | 415 | Codificação do corpo incompatível |
-| 429 | Limite de login atingido |
+| 429 | Limite de login ou de cadastro atingido |
 | 500 | Falha interna, inclusive configuração JWT inválida para a operação ou fuso inválido no cadastro de reserva |
 
 ## Rotas planejadas
 
 | Método | Rota | Status previstos | Acesso |
 | --- | --- | --- | --- |
-| POST | `/api/auth/cadastro` | 201, 400, 409 | Público |
 | GET | `/api/admin/reservas` | 200, 401, 403 | Administrador |
 | GET | `/api/relatorios/salas` | 200, 401, 403 | Administrador |
-
-- O cadastro receberá `{"nome":"...","email":"...","senha":"..."}`. O servidor atribuirá o papel `usuario`.

@@ -4,7 +4,7 @@
 - [x] Tema distinto de votacao e hotelaria.
 - [x] Projeto individual, atores e regras definidos.
 - [ ] Repositorio publico no GitHub e verificacao em janela anonima.
-- [x] `develop`, branches de tarefa e PR #1 do CRUD de salas integrado à `develop`.
+- [x] `develop`, branches de tarefa e PRs #1 (CRUD de salas) e #2 (reservas pessoais) integrados à `develop`.
 - [ ] Commits frequentes e descritivos no padrao Conventional Commits.
 - [ ] Nenhum arquivo `.env`, banco local ou `node_modules` versionado.
 
@@ -28,10 +28,11 @@
 - [ ] Quatro estados de tela em cada consulta.
 - [ ] Dados externos exibidos com `textContent`.
 - [ ] Prevencao de clique duplo nos formularios.
-- [ ] Cadastro e login, senhas bcrypt, JWT e dois papeis.
+- [x] Cadastro público com papel `usuario`, hash bcrypt de custo 12, login JWT e dois papéis.
 - [x] Rotas de salas com controle por papel e API de reservas com verificação de titularidade (IDOR).
 - [x] Helmet configurado no servidor.
-- [x] Limitação de tentativas aplicada no `/api/auth/login`.
+- [x] Limites independentes de tentativas para `/api/auth/login` e `/api/auth/cadastro`.
+- [x] Testes de cadastro com SQLite temporário, incluindo validação, concorrência, login imediato e preservação das contas de demonstração.
 
 ## Documentacao e apresentacao
 - [ ] Cabeçalhos e JSDoc revisados em todos os arquivos aplicaveis.

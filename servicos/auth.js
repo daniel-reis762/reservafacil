@@ -1,5 +1,5 @@
 /**
- * Camada de serviços para validar credenciais e identificar titulares de JWT.
+ * Camada de serviços para cadastrar contas, validar credenciais e identificar titulares de JWT.
  * O papel usado na autorização vem da conta atual no SQLite.
  */
 const bcrypt = require('bcrypt');
@@ -11,6 +11,51 @@ const ErroAplicacao = require('./erro-aplicacao');
 const hashFicticio = '$2b$12$Z4HxyPC4wiHhSS8YbtAvYuj0jIr9bSYC3rZAlMFwa7Q0K560beVcC';
 const algoritmo = 'HS256';
 const segundosPorUnidade = { s: 1, m: 60, h: 3600, d: 86400, w: 604800 };
+const formatoEmailLogin = /^[^\s@\x00-\x1F\x7F]+@[^\s@\x00-\x1F\x7F.]+(?:\.[^\s@\x00-\x1F\x7F.]+)+$/;
+const parteLocalEmail = /^[\p{L}\p{M}\p{N}!#$%&'*+/=?^_`{|}~-]+(?:\.[\p{L}\p{M}\p{N}!#$%&'*+/=?^_`{|}~-]+)*$/u;
+const rotuloDominio = /^[\p{L}\p{N}](?:[\p{L}\p{M}\p{N}-]{0,61}[\p{L}\p{M}\p{N}])?$/u;
+const camposCadastro = new Set(['nome', 'email', 'senha']);
+
+/**
+ * Valida os dados e cria uma conta pública com senha protegida por bcrypt.
+ * @param {unknown} corpo Objeto JSON recebido no cadastro.
+ * @returns {Promise<{id: number, nome: string, email: string, papel: string}>} Dados públicos da conta criada.
+ * @throws {ErroAplicacao} Se os dados forem inválidos ou o e-mail já existir.
+ * @throws {Error} Se houver falha ao gerar o hash ou gravar a conta.
+ */
+async function cadastrar(corpo) {
+  if (!corpo || typeof corpo !== 'object' || Array.isArray(corpo)) {
+    throw new ErroAplicacao(400, 'Envie um objeto JSON com nome, e-mail e senha.');
+  }
+  if (Object.keys(corpo).some(campo => !camposCadastro.has(campo))) {
+    throw new ErroAplicacao(400, 'O cadastro aceita apenas os campos nome, email e senha.');
+  }
+
+  const nome = typeof corpo.nome === 'string' ? corpo.nome.trim() : '';
+  const tamanhoNome = [...nome].length;
+  if (tamanhoNome < 2 || tamanhoNome > 120 || nome.includes('\0') || !nome.isWellFormed()) {
+    throw new ErroAplicacao(400, 'Informe um nome válido de 2 a 120 caracteres.');
+  }
+
+  const emailInformado = typeof corpo.email === 'string' ? corpo.email.trim() : '';
+  const email = emailInformado.toLowerCase();
+  const [parteLocal, dominio] = email.split('@');
+  if (emailInformado.length > 254 || email.length > 254 || !formatoEmailLogin.test(email)
+    || !parteLocalEmail.test(parteLocal) || Buffer.byteLength(parteLocal, 'utf8') > 64
+    || !dominio.split('.').every(rotulo => rotuloDominio.test(rotulo))) {
+    throw new ErroAplicacao(400, 'Informe um e-mail válido de até 254 caracteres.');
+  }
+
+  const { senha } = corpo;
+  if (typeof senha !== 'string' || !senha.isWellFormed() || Buffer.byteLength(senha, 'utf8') > 72 || [...senha].length < 12) {
+    throw new ErroAplicacao(400, 'Informe uma senha com ao menos 12 caracteres e até 72 bytes em UTF-8.');
+  }
+
+  const senhaHash = await bcrypt.hash(senha, 12);
+  const usuario = usuarios.inserirUsuario({ nome, email, senhaHash });
+  if (!usuario) throw new ErroAplicacao(409, 'E-mail já cadastrado.');
+  return usuario;
+}
 
 /**
  * Valida a representação e rejeita padrões triviais na chave JWT.
@@ -68,7 +113,7 @@ function obterExpiracao() {
 async function entrar(corpo) {
   const email = typeof corpo?.email === 'string' ? corpo.email.trim() : '';
   const senha = corpo?.senha;
-  if (email.length > 254 || !/^[^\s@\x00-\x1F\x7F]+@[^\s@\x00-\x1F\x7F.]+(?:\.[^\s@\x00-\x1F\x7F.]+)+$/.test(email)
+  if (email.length > 254 || !formatoEmailLogin.test(email)
     || typeof senha !== 'string' || senha.length === 0 || Buffer.byteLength(senha, 'utf8') > 72) {
     throw new ErroAplicacao(400, 'Informe um e-mail e uma senha válidos.');
   }
@@ -111,4 +156,4 @@ function identificar(token) {
   return usuario;
 }
 
-module.exports = { entrar, identificar };
+module.exports = { cadastrar, entrar, identificar };
