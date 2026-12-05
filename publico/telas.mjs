@@ -86,3 +86,31 @@ export function celulaSala(nome, localizacao) {
   celula.append(elemento('strong', nome), elemento('small', localizacao));
   return celula;
 }
+
+/**
+ * Monta uma linha do histórico administrativo com o titular identificado.
+ * @param {object} reserva Reserva administrativa retornada pela API.
+ * @returns {HTMLTableRowElement} Linha com sala, titular, horário e situação.
+ */
+export function linhaReservaAdmin(reserva) {
+  const linha = elemento('tr');
+  const titular = elemento('td', reserva.usuario_nome);
+  titular.append(elemento('small', `Usuário #${reserva.usuario_id}`));
+  const estado = elemento('td');
+  const confirmada = reserva.status === 'confirmada';
+  estado.append(situacao(confirmada, confirmada ? 'Confirmada' : 'Cancelada'));
+  linha.append(celulaSala(reserva.sala_nome, reserva.sala_localizacao), titular, elemento('td', horario(reserva)), estado);
+  return linha;
+}
+
+/**
+ * Monta uma linha do relatório preservando contagens iguais a zero.
+ * @param {object} sala Sala e contagens retornadas pela API.
+ * @returns {HTMLTableRowElement} Linha com os totais da sala.
+ */
+export function linhaRelatorioSala(sala) {
+  const linha = elemento('tr');
+  linha.append(celulaSala(sala.sala_nome, sala.sala_localizacao), elemento('td', sala.total_reservas),
+    elemento('td', sala.confirmadas), elemento('td', sala.canceladas));
+  return linha;
+}

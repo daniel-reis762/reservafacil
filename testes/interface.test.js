@@ -28,9 +28,11 @@ test('a página entrega os formulários, as áreas do painel e os recursos está
   assert.equal(resposta.status, 200);
   assert.match(resposta.headers.get('content-security-policy'), /script-src 'self'/);
   const html = await resposta.text();
-  for (const id of ['form-login', 'form-cadastro', 'catalogo', 'form-reserva', 'reservas', 'gestao', 'form-sala']) {
+  for (const id of ['form-login', 'form-cadastro', 'catalogo', 'form-reserva', 'reservas', 'gestao', 'form-sala',
+    'relatorios', 'tabela-reservas-admin', 'tabela-relatorio-salas']) {
     assert.match(html, new RegExp(`id="${id}"`));
   }
+  assert.match(html, /<section[^>]*id="relatorios"[^>]*hidden/);
   assert.match(html, /<html lang="pt-BR">/);
   assert.match(html, /<link[^>]*href="\/estilos\.css"/);
   assert.match(html, /<script[^>]*type="module"[^>]*src="\/app\.js"/);

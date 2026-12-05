@@ -87,6 +87,7 @@ nav a:hover { color: var(--verde-escuro); text-decoration: underline; }
 .situacao.neutra { color: #4e5964; background: #edf0f3; }
 
 .reservas-layout { display: grid; grid-template-columns: minmax(265px, .85fr) minmax(0, 1.65fr); gap: 16px; align-items: start; }
+.relatorios-layout { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .campo { display: grid; margin-top: 15px; gap: 5px; min-width: 0; }
 .campo label { color: var(--texto); font-size: .87rem; font-weight: 700; }
 .campo small, .dica { color: var(--suave); font-size: .83rem; }
@@ -133,7 +134,7 @@ td .acoes { min-width: 90px; }
 
 @media (max-width: 900px) {
   .barra { flex-wrap: wrap; padding-block: 11px; }
-  nav { order: 1; width: 100%; border-top: 1px solid var(--linha); }
+  nav { order: 1; width: 100%; flex-wrap: wrap; border-top: 1px solid var(--linha); }
   .reservas-layout { grid-template-columns: minmax(0, 1fr); }
 }
 

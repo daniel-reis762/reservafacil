@@ -2,7 +2,7 @@
 
 Projeto individual de **Linguagens e Tecnologias para Desenvolvimento Web** (AP2). O ReservaFácil gerencia salas de estudo e reunião e permite reservar horários. A regra principal impede duas reservas confirmadas para a mesma sala, data e hora.
 
-A interface web reúne cadastro, login, catálogo de salas, reservas pessoais e gestão de salas para administradores. O Express serve a interface e a API na mesma origem. [Contrato da API](docs/contrato-api.md)
+A interface web reúne cadastro, login, catálogo de salas, reservas pessoais, gestão de salas e relatórios administrativos. O Express serve a interface e a API na mesma origem. [Contrato da API](docs/contrato-api.md)
 
 ## Tecnologias
 
@@ -15,7 +15,7 @@ A interface web reúne cadastro, login, catálogo de salas, reservas pessoais e 
 ## Atores e casos de uso
 
 - **Usuário** pode criar uma conta, fazer login, consultar salas e criar, listar, consultar e cancelar suas próprias reservas.
-- **Administrador** também pode cadastrar, atualizar e excluir salas quando não houver histórico de reservas.
+- **Administrador** pode gerenciar o catálogo, consultar o histórico de todos os titulares e ver os totais de reservas por sala. A exclusão de uma sala exige que ela não tenha histórico.
 
 ## Instalar e executar esta etapa
 
@@ -71,6 +71,8 @@ O seed exige pelo menos 12 caracteres e até 72 bytes em UTF-8. Ele grava os has
 
 O painel apresenta cartões e detalhes de salas, um formulário de reserva e a tabela de reservas pessoais. A gestão de salas aparece para administradores e oferece cadastro, edição e exclusão com confirmação. Somente salas ativas aparecem na seleção da reserva. A API confirma se o horário escolhido está livre.
 
+Em **Relatórios**, o administrador consulta as reservas confirmadas e canceladas de todos os titulares, com os dados da sala e do usuário. A tabela **Reservas por sala** mostra o total, as confirmadas e as canceladas de cada sala, inclusive as salas com contagens zeradas. Cada tabela tem um botão próprio para buscar os dados atuais.
+
 O cliente centraliza `fetch` e guarda o JWT e o perfil em `sessionStorage` para manter a sessão ao atualizar a página na mesma aba. Ao sair ou receber `401` de uma rota protegida, a interface limpa a sessão e volta ao login. O Express continua validando o token, o papel e a titularidade de cada operação. Os scripts são externos, e os dados da API são renderizados com `textContent`.
 
 ### Roteiro de demonstração no navegador
@@ -93,6 +95,7 @@ npm.cmd start
 8. Clique em **Cancelar** na reserva e confirme. A linha passa a mostrar **Cancelada** no histórico.
 9. Clique em **Sair** e entre com `admin@reservafacil.test` e a senha configurada para a conta. Abra **Gestão de salas**.
 10. Cadastre uma sala de teste, edite sua capacidade ou situação e confira a tabela atualizada. Exclua essa sala após confirmar e verifique que ela desaparece. Tente excluir a sala usada nos passos anteriores e confira que a API informa que há histórico de reservas.
+11. Em **Relatórios**, atualize o histórico e os totais. Confira a reserva cancelada, o nome de seu titular e a contagem de canceladas na sala usada. Uma sala sem histórico deve exibir zero nas três colunas.
 
 ## Modelo de dados
 
@@ -118,6 +121,8 @@ Arquivo de referencia: [`dados/schema.sql`](dados/schema.sql). O seed fica em [`
 | GET | `/api/reservas/:id` | 200, 400, 401, 404 | Titular |
 | POST | `/api/reservas` | 201, 400, 401, 404, 409 | Autenticado |
 | PATCH | `/api/reservas/:id/cancelar` | 200, 400, 401, 404, 409 | Titular |
+| GET | `/api/admin/reservas` | 200, 401, 403 | Administrador |
+| GET | `/api/relatorios/salas` | 200, 401, 403 | Administrador |
 
 O tratamento centralizado também responde com 413 para corpo acima do limite, 415 para codificação incompatível e 500 para falhas internas. Os formatos de requisição e resposta estão no [contrato da API](docs/contrato-api.md).
 
@@ -144,7 +149,8 @@ Use o e-mail e a senha em `POST /api/auth/login` para receber o JWT. O [contrato
 | Validação e unicidade de salas | O serviço valida ID, nome, localização, capacidade e situação. O SQLite garante nome único e o serviço traduz duplicidade para 409. | [Serviço de salas](servicos/salas.js), [esquema](dados/schema.sql) |
 | Integridade do histórico | Reservas confirmadas ou canceladas impedem a exclusão da sala. A verificação e a exclusão usam uma transação, com proteção da chave estrangeira. | [Serviço de salas](servicos/salas.js), [dados de salas](dados/salas.js), [conexão](dados/conexao.js), [esquema](dados/schema.sql) |
 | Conflito de horário | Uma transação de escrita verifica a sala e a disponibilidade antes de inserir. O índice parcial impede duas confirmações no mesmo horário e o serviço responde com `409`. | [Serviço de reservas](servicos/reservas.js), [dados de reservas](dados/reservas.js), [esquema](dados/schema.sql) |
-| Propriedade das reservas | A API filtra listagem, consulta e cancelamento pelo ID da conta autenticada, inclusive para administradores. Consulta ou cancelamento fora desse escopo retorna `404`. | [Rotas de reservas](rotas/reservas.js), [dados de reservas](dados/reservas.js) |
+| Propriedade das reservas pessoais | A API pessoal filtra listagem, consulta e cancelamento pelo ID da conta autenticada, inclusive para administradores. Consulta ou cancelamento fora desse escopo retorna `404`. | [Rotas de reservas](rotas/reservas.js), [dados de reservas](dados/reservas.js) |
+| Consultas administrativas | O histórico combina reservas, salas e usuários com `JOIN`. O relatório usa `LEFT JOIN`, `COUNT` e `GROUP BY` para incluir todas as salas, com zero quando falta histórico. | [Rotas de relatórios](rotas/relatorios.js), [dados de relatórios](dados/relatorios.js) |
 | Validação e cancelamento | A criação exige sala ativa, data real e início futuro em hora inteira de 8 a 19 no fuso configurado. O cancelamento registra `cancelada_em`, libera o horário e preserva o registro. | [Serviço de reservas](servicos/reservas.js), [dados de reservas](dados/reservas.js) |
 | Cadastro público | O servidor valida os três campos, normaliza o e-mail, grava um hash bcrypt de custo 12 e atribui o papel `usuario`. O SQLite impede duplicidade e o cadastro tem limite próprio de 10 requisições por IP em 15 minutos. | [Serviço de autenticação](servicos/auth.js), [dados de usuários](dados/usuarios.js), [rotas de autenticação](rotas/auth.js) |
 | Senhas e tentativas de login | O seed grava hashes bcrypt, o serviço uniformiza a resposta de credenciais incorretas e a rota limita o login a 10 requisições por IP em 15 minutos. | [Seed](dados/seed.js), [serviço de autenticação](servicos/auth.js), [rota de login](rotas/auth.js) |
@@ -165,12 +171,14 @@ A suíte de cadastro cobre validação, resposta pública, hash bcrypt, login im
 
 A suíte da interface verifica HTML, CSS, os módulos JavaScript, respostas das rotas protegidas, erros do cliente, sessão e formatação de datas. O roteiro de demonstração verifica os fluxos e o comportamento visual no navegador. [Testes da interface](testes/interface.test.js)
 
+A suíte de relatórios verifica autenticação, papel atual, associação entre reserva, sala e titular, contagem por situação, salas sem reservas e isolamento das consultas pessoais. [Testes dos relatórios](testes/relatorios.test.js)
+
 ## Limites atuais
 
-A consulta prévia de disponibilidade por horário, a listagem administrativa de todas as reservas e os relatórios seguem planejados. Os contadores de login e cadastro ficam em memória por processo e reiniciam com o servidor.
+A consulta prévia de disponibilidade por horário segue planejada. Os relatórios consultam todo o histórico em uma única resposta, sem paginação. Os contadores de login e cadastro ficam em memória por processo e reiniciam com o servidor.
 
 ## Entrega da AP2
 
 O enunciado exige repositório individual e público, branches e Pull Requests, README completo, código comentado e entrega **no formulário do AVA até 07/12/2026 às 23h59**. A versão final deve estar na `main`, marcada com a tag `ap2-entrega`, com o hash informado no formulário.
 
-Os PRs #1 (`feature/crud-salas`), #2 (`feature/reservas-api`) e #3 (`feature/cadastro-usuarios`) foram integrados à `develop` nos commits `80a3f60`, `70228b8` e `5f53eeb`. A tarefa de interface usa a branch `feature/frontend-reservafacil`.
+Os PRs #1 (`feature/crud-salas`), #2 (`feature/reservas-api`), #3 (`feature/cadastro-usuarios`) e #4 (`feature/frontend-reservafacil`) foram integrados à `develop` nos commits `80a3f60`, `70228b8`, `5f53eeb` e `c7998f1`. A etapa de relatórios usa a branch `feature/relatorios-administrativos`.
