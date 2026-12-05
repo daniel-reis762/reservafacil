@@ -4,7 +4,7 @@
  */
 import { criarCliente } from './api.mjs';
 import { criarSessao } from './sessao.mjs';
-import { atualizarMensagem, botao, celulaSala, elemento, horario, situacao } from './telas.mjs';
+import { atualizarMensagem, botao, celulaSala, elemento, horario, linhaRelatorioSala, linhaReservaAdmin, situacao } from './telas.mjs';
 
 const porId = id => document.getElementById(id);
 const sessao = criarSessao();
@@ -26,6 +26,16 @@ const formReserva = porId('form-reserva');
 const formSala = porId('form-sala');
 const selecaoSala = porId('reserva-sala');
 const confirmarReserva = porId('confirmar-reserva');
+const relatorios = [
+  {
+    id: 'reservas-admin', rota: '/api/admin/reservas', linha: linhaReservaAdmin,
+    rotulo: 'histórico geral', vazio: 'Nenhuma reserva foi registrada.',
+  },
+  {
+    id: 'relatorio-salas', rota: '/api/relatorios/salas', linha: linhaRelatorioSala,
+    rotulo: 'totais por sala', vazio: 'Nenhuma sala foi cadastrada.',
+  },
+];
 
 let salaEmEdicao = null;
 let abriuDetalhes = null;
@@ -100,9 +110,14 @@ function abrirPainel(focar = false) {
   for (const id of ['conta', 'navegacao', 'painel']) porId(id).hidden = false;
   porId('gestao').hidden = !administrador;
   porId('link-gestao').hidden = !administrador;
+  porId('relatorios').hidden = !administrador;
+  porId('link-relatorios').hidden = !administrador;
   if (focar) porId('titulo-painel').focus();
   carregarSalas();
   carregarReservas();
+  if (administrador) {
+    for (const relatorio of relatorios) carregarRelatorio(relatorio);
+  }
 }
 
 /**
@@ -116,13 +131,19 @@ function sair(mensagem, estado = 'sucesso') {
   for (const chave of operacoes.keys()) liberarOperacao(chave);
   abriuDetalhes = null;
   if (dialogo.open) dialogo.close();
-  for (const id of ['conta', 'navegacao', 'painel', 'gestao', 'link-gestao']) porId(id).hidden = true;
+  for (const id of ['conta', 'navegacao', 'painel', 'gestao', 'link-gestao', 'relatorios', 'link-relatorios']) porId(id).hidden = true;
   for (const id of ['perfil', 'dados-detalhes', 'estado-detalhes', 'estado-salas', 'estado-reservas',
     'estado-gestao', 'estado-form-reserva', 'estado-acao-reserva', 'estado-form-sala', 'estado-acao-sala']) {
     porId(id).textContent = '';
   }
   renderizarSalas([]);
   renderizarReservas([]);
+  for (const { id } of relatorios) {
+    porId(`linhas-${id}`).replaceChildren();
+    porId(`tabela-${id}`).hidden = true;
+    porId(`atualizar-${id}`).disabled = false;
+    informar(`estado-${id}`);
+  }
   formReserva.reset();
   formLogin.reset();
   formCadastro.reset();
@@ -176,6 +197,23 @@ function carregarReservas() {
   return carregarLista({
     rota: '/api/reservas', controle: porId('atualizar-reservas'), destinos: ['estado-reservas'],
     renderizar: renderizarReservas, rotulo: 'reservas', vazio: 'Você ainda não tem reservas.',
+  });
+}
+
+/**
+ * Busca um relatório e renderiza os dados com a mesma gestão de estados das listas.
+ * @param {object} relatorio Configuração do endpoint e da tabela administrativa.
+ */
+function carregarRelatorio({ id, rota, linha, rotulo, vazio }) {
+  if (sessao.obter()?.usuario.papel !== 'administrador') return;
+  return carregarLista({
+    rota, controle: porId(`atualizar-${id}`), destinos: [`estado-${id}`], rotulo, vazio,
+    renderizar(registros) {
+      const fragmento = document.createDocumentFragment();
+      for (const registro of registros) fragmento.append(linha(registro));
+      porId(`linhas-${id}`).replaceChildren(fragmento);
+      porId(`tabela-${id}`).hidden = registros.length === 0;
+    },
   });
 }
 
@@ -426,6 +464,9 @@ for (const [id, cadastro] of [['abrir-cadastro', true], ['abrir-login', false]])
 porId('sair').addEventListener('click', () => sair('Você saiu da sua conta.'));
 porId('atualizar-salas').addEventListener('click', carregarSalas);
 porId('atualizar-reservas').addEventListener('click', carregarReservas);
+for (const relatorio of relatorios) {
+  porId(`atualizar-${relatorio.id}`).addEventListener('click', () => carregarRelatorio(relatorio));
+}
 porId('limpar-sala').addEventListener('click', () => editarSala(null));
 dialogo.addEventListener('close', () => {
   if (dialogo.open) return;

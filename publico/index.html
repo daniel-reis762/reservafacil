@@ -22,6 +22,7 @@
           <a href="#catalogo">Salas</a>
           <a href="#reservas">Minhas reservas</a>
           <a href="#gestao" id="link-gestao" hidden>Gestão de salas</a>
+          <a href="#relatorios" id="link-relatorios" hidden>Relatórios</a>
         </nav>
         <div id="conta" class="conta" hidden>
           <span id="perfil"></span>
@@ -179,6 +180,39 @@
                 <table>
                   <thead><tr><th scope="col">Sala</th><th scope="col">Capacidade</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
                   <tbody id="linhas-gestao"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+        <section id="relatorios" class="secao" aria-labelledby="titulo-relatorios" hidden>
+          <div class="secao-cabecalho">
+            <div><h2 id="titulo-relatorios">Relatórios administrativos</h2><p>Consulte o histórico geral e os totais por sala.</p></div>
+          </div>
+          <div class="relatorios-layout">
+            <div class="painel listagem">
+              <div class="secao-cabecalho">
+                <h3>Reservas de todos os usuários</h3>
+                <button type="button" id="atualizar-reservas-admin" class="botao secundario pequeno">Atualizar histórico</button>
+              </div>
+              <p id="estado-reservas-admin" class="mensagem" role="status" aria-live="polite"></p>
+              <div class="tabela-rolagem" id="tabela-reservas-admin" role="region" aria-label="Reservas de todos os usuários" tabindex="0" hidden>
+                <table>
+                  <thead><tr><th scope="col">Sala</th><th scope="col">Titular</th><th scope="col">Data e horário</th><th scope="col">Situação</th></tr></thead>
+                  <tbody id="linhas-reservas-admin"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="painel listagem">
+              <div class="secao-cabecalho">
+                <h3>Reservas por sala</h3>
+                <button type="button" id="atualizar-relatorio-salas" class="botao secundario pequeno">Atualizar totais</button>
+              </div>
+              <p id="estado-relatorio-salas" class="mensagem" role="status" aria-live="polite"></p>
+              <div class="tabela-rolagem" id="tabela-relatorio-salas" role="region" aria-label="Totais de reservas por sala" tabindex="0" hidden>
+                <table>
+                  <thead><tr><th scope="col">Sala</th><th scope="col">Total</th><th scope="col">Confirmadas</th><th scope="col">Canceladas</th></tr></thead>
+                  <tbody id="linhas-relatorio-salas"></tbody>
                 </table>
               </div>
             </div>
