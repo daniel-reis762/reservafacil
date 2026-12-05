@@ -9,7 +9,7 @@ Administrar salas de estudo e reunião e permitir reservas de horários sem conf
 - **Usuário** faz login, consulta o catálogo de salas e pode criar, listar, consultar e cancelar suas próprias reservas.
 - **Administrador** também gerencia o catálogo de salas. Nas rotas pessoais, segue a mesma restrição de titularidade.
 
-O cadastro público atribuirá o papel `usuario`. As contas de demonstração são preparadas pelo seed.
+Qualquer pessoa pode criar uma conta de papel `usuario` pelo cadastro público e fazer login em seguida. As contas de demonstração são preparadas pelo seed.
 
 ## Recursos e casos de uso
 
@@ -23,6 +23,7 @@ O cadastro público atribuirá o papel `usuario`. As contas de demonstração s�
 - **RN02 — propriedade.** A identidade autenticada delimita a listagem, a consulta e o cancelamento no SQLite para qualquer papel. Consulta e cancelamento de reserva de outro titular retornam `404`.
 - **RN03 — horário válido.** O serviço valida o formato `AAAA-MM-DD`, o calendário e o início futuro em `APP_TIMEZONE`. A reserva dura uma hora e começa em uma hora inteira de 8 a 19 em sala ativa.
 - **RN04 — cancelamento.** A operação altera atomicamente o status de `confirmada` para `cancelada`, registra `cancelada_em` e libera o horário preservando o histórico. Uma nova tentativa do titular retorna `409`.
+- **Cadastro de conta.** O servidor aceita apenas um objeto JSON com nome de 2 a 120 caracteres após remover espaços das extremidades, e-mail válido de até 254 caracteres e senha de pelo menos 12 caracteres e até 72 bytes em UTF-8. Na forma normalizada, a parte do e-mail anterior ao `@` tem até 64 bytes em UTF-8. O serviço normaliza o e-mail para minúsculas e aplica a unicidade no SQLite. Dados inválidos retornam `400` e e-mail já cadastrado retorna `409`.
 - **Integridade do histórico de salas.** O serviço recusa a exclusão de uma sala com reservas, inclusive canceladas. A chave estrangeira reforça a regra.
 - **Validação de salas:** nome único, nome e localização de 2 a 120 caracteres, capacidade inteira de 1 a 300 e atividade representada por `0` ou `1`. O serviço valida esses campos antes da gravação.
 
@@ -34,7 +35,7 @@ O arquivo `dados/schema.sql` define PK, FK, NOT NULL, CHECK, UNIQUE e um índice
 
 O Express serve a página de diagnóstico em HTML, CSS e JavaScript nativos. A interface de gestão deverá usar `fetch`, renderizar dados com `textContent`, mostrar os estados de carregamento, vazio, erro e sucesso e prevenir envios duplicados de formulários.
 
-O servidor usa bcrypt, JWT, controle de acesso por papel, autorização por titularidade, validação de entradas, Helmet e limite de tentativas no login. O [contrato da API](contrato-api.md) descreve os endpoints e os status de resposta.
+O servidor usa bcrypt, JWT, controle de acesso por papel, autorização por titularidade, validação de entradas, Helmet e limites independentes para login e cadastro. O cadastro retorna apenas ID, nome, e-mail e papel, com `Cache-Control: no-store`. O [contrato da API](contrato-api.md) descreve os endpoints e os status de resposta.
 
 ## Limites do MVP
 
