@@ -4,7 +4,7 @@
 - [x] Tema distinto de votacao e hotelaria.
 - [x] Projeto individual, atores e regras definidos.
 - [ ] Repositorio publico no GitHub e verificacao em janela anonima.
-- [ ] `develop`, `feature/...` e PRs reais no repositorio.
+- [x] `develop`, branches de tarefa e PR #1 do CRUD de salas integrado à `develop`.
 - [ ] Commits frequentes e descritivos no padrao Conventional Commits.
 - [ ] Nenhum arquivo `.env`, banco local ou `node_modules` versionado.
 
@@ -13,14 +13,15 @@
 - [ ] Rotas por recurso usando `Router`.
 - [ ] Middleware proprio, tratamento centralizado e todos os status exigidos.
 - [ ] Dois recursos relacionados e CRUD completo de salas pela interface.
-- [ ] Pelo menos duas regras de negocio efetivamente verificadas no servidor.
+- [x] Regras de conflito, titularidade, horário e cancelamento verificadas no servidor.
 
 ## Dados
 - [x] `schema.sql` com PK, FK, NOT NULL e CHECK/UNIQUE.
 - [x] Indice que impede duas reservas confirmadas no mesmo horario.
 - [x] `seed.js` com usuarios e salas de demonstracao.
-- [ ] JOIN e agregacao expostos em funcionalidades reais da API.
-- [ ] Todas as consultas dos futuros recursos parametrizadas.
+- [x] JOIN exposto na API de reservas para nome e localização da sala.
+- [ ] Agregação exposta em uma funcionalidade da API.
+- [x] Consultas das reservas parametrizadas.
 
 ## Interface e seguranca
 - [ ] Front-end consumindo as funcionalidades reais com `fetch`.
@@ -28,9 +29,9 @@
 - [ ] Dados externos exibidos com `textContent`.
 - [ ] Prevencao de clique duplo nos formularios.
 - [ ] Cadastro e login, senhas bcrypt, JWT e dois papeis.
-- [ ] Rotas por papel e verificacao de propriedade (IDOR).
+- [x] Rotas de salas com controle por papel e API de reservas com verificação de titularidade (IDOR).
 - [x] Helmet configurado no servidor.
-- [ ] Limitacao de tentativas aplicada no `/api/auth/login`.
+- [x] Limitação de tentativas aplicada no `/api/auth/login`.
 
 ## Documentacao e apresentacao
 - [ ] Cabeçalhos e JSDoc revisados em todos os arquivos aplicaveis.

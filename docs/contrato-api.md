@@ -11,6 +11,10 @@
 | POST | `/api/salas` | 201, 400, 401, 403, 409 | Administrador |
 | PUT | `/api/salas/:id` | 200, 400, 401, 403, 404, 409 | Administrador |
 | DELETE | `/api/salas/:id` | 204, 400, 401, 403, 404, 409 | Administrador |
+| GET | `/api/reservas` | 200, 401 | Autenticado, limitada ao titular |
+| GET | `/api/reservas/:id` | 200, 400, 401, 404 | Titular |
+| POST | `/api/reservas` | 201, 400, 401, 404, 409 | Autenticado |
+| PATCH | `/api/reservas/:id/cancelar` | 200, 400, 401, 404, 409 | Titular |
 
 O diagnóstico retorna `{"status":"ok","banco":"conectado"}`. Para requisições com corpo, envie `Content-Type: application/json`.
 
@@ -32,7 +36,7 @@ O login bem-sucedido retorna `200`, com `Cache-Control: no-store` e este formato
 }
 ```
 
-Envie `Authorization: Bearer <token>` em todas as requisições a `/api/salas`. O token carrega o ID da conta em `sub` e os horários de emissão e expiração. O servidor verifica a assinatura com HS256, valida a expiração e consulta o papel atual no banco.
+Envie `Authorization: Bearer <token>` em todas as requisições a `/api/salas` e `/api/reservas`. O token carrega o ID da conta em `sub` e os horários de emissão e expiração. O servidor verifica a assinatura com HS256, valida a expiração e consulta o papel atual no banco.
 
 O limite de login é de 10 requisições por IP em uma janela de 15 minutos. A contagem inclui requisições com JSON inválido. Uma resposta `429` inclui `Retry-After` em segundos.
 
@@ -43,6 +47,38 @@ O limite de login é de 10 requisições por IP em uma janela de 15 minutos. A c
 - **IDs.** Use a representação decimal de um inteiro positivo seguro, sem sinal, zeros à esquerda ou notação exponencial.
 - **Exclusão.** Uma sala sem histórico retorna `204` com corpo vazio. Qualquer reserva vinculada, confirmada ou cancelada, gera `409`.
 
+## Reservas pessoais
+
+- **Listagem.** `GET /api/reservas` retorna `200` com um array de reservas próprias, confirmadas e canceladas, em ordem crescente de data, hora e ID. Uma conta sem reservas recebe `[]`. A listagem usa exclusivamente a identidade autenticada.
+- **Consulta.** `GET /api/reservas/:id` retorna `200` com a reserva própria. O ID usa a mesma representação decimal positiva e segura dos IDs de salas. Um registro ausente ou de outro titular retorna o mesmo `404`, inclusive para administradores.
+- **Criação.** `POST /api/reservas` exige um objeto JSON com apenas `sala_id` (inteiro positivo seguro), `data_reserva` (data real no formato `AAAA-MM-DD`) e `hora_inicio` (inteiro de 8 a 19). Cada reserva dura uma hora. O início deve estar estritamente no futuro no fuso `APP_TIMEZONE`, cujo padrão é `America/Sao_Paulo`. O servidor define a titularidade pelo JWT e grava o status `confirmada`. A resposta `201` contém a reserva criada e o cabeçalho `Location: /api/reservas/<id>`.
+- **Cancelamento.** `PATCH /api/reservas/:id/cancelar` usa o ID da rota e dispensa corpo. A resposta `200` contém a reserva com status `cancelada` e `cancelada_em` preenchido. Uma reserva própria já cancelada retorna `409`. Um registro ausente ou pertencente a outra conta retorna `404`.
+
+Exemplo de corpo para criação, usando uma data futura em relação ao momento da requisição.
+
+```json
+{"sala_id":1,"data_reserva":"2027-01-15","hora_inicio":14}
+```
+
+Exemplo do recurso que a API retorna na criação, na consulta, no cancelamento e em cada item da listagem.
+
+```json
+{
+  "id": 5,
+  "usuario_id": 2,
+  "sala_id": 1,
+  "data_reserva": "2027-01-15",
+  "hora_inicio": 14,
+  "status": "confirmada",
+  "criada_em": "2026-12-04 18:00:00",
+  "cancelada_em": null,
+  "sala_nome": "Sala Leste",
+  "sala_localizacao": "Biblioteca"
+}
+```
+
+`criada_em` e `cancelada_em` são horários do SQLite em UTC, no formato `AAAA-MM-DD HH:MM:SS`. A data e a hora de início são armazenadas no formato local informado no cadastro. O nome e a localização refletem o cadastro atual da sala.
+
 ## Erros
 
 Erros retornam um objeto como `{"erro":"Sala não encontrada."}`.
@@ -52,25 +88,19 @@ Erros retornam um objeto como `{"erro":"Sala não encontrada."}`.
 | 400 | JSON, parâmetro de URL ou dado inválido |
 | 401 | Credenciais incorretas, token ausente, inválido ou expirado, ou conta do token ausente |
 | 403 | Papel insuficiente para a operação |
-| 404 | Sala ou rota inexistente |
-| 409 | Nome duplicado ou exclusão de sala com histórico |
+| 404 | Sala ou rota inexistente, ou reserva ausente ou fora do escopo do titular |
+| 409 | Nome de sala duplicado, exclusão de sala com histórico, conflito de horário, sala inativa ou reserva própria já cancelada |
 | 413 | Corpo acima de 32 KB |
 | 415 | Codificação do corpo incompatível |
 | 429 | Limite de login atingido |
-| 500 | Falha interna, inclusive configuração JWT ausente ou inválida para a operação |
+| 500 | Falha interna, inclusive configuração JWT inválida para a operação ou fuso inválido no cadastro de reserva |
 
 ## Rotas planejadas
 
 | Método | Rota | Status previstos | Acesso |
 | --- | --- | --- | --- |
 | POST | `/api/auth/cadastro` | 201, 400, 409 | Público |
-| GET | `/api/reservas` | 200, 401 | Dono das reservas |
-| GET | `/api/reservas/:id` | 200, 401, 404 | Dono da reserva |
-| POST | `/api/reservas` | 201, 400, 401, 404, 409 | Usuário autenticado |
-| PATCH | `/api/reservas/:id/cancelar` | 200, 401, 404, 409 | Dono da reserva |
 | GET | `/api/admin/reservas` | 200, 401, 403 | Administrador |
 | GET | `/api/relatorios/salas` | 200, 401, 403 | Administrador |
 
 - O cadastro receberá `{"nome":"...","email":"...","senha":"..."}`. O servidor atribuirá o papel `usuario`.
-- A reserva receberá `{"sala_id":1,"data_reserva":"2026-12-03","hora_inicio":14}`. O serviço validará datas e horários futuros no formato `AAAA-MM-DD`, com início em hora inteira de 8 a 19 e duração de uma hora.
-- A propriedade das reservas será verificada com a identidade extraída do token.
