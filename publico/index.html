@@ -1,29 +1,199 @@
 <!doctype html>
-<!--
-  Camada de interface: pagina inicial do ReservaFacil.
-  Esta primeira etapa exibe apenas a verificacao de disponibilidade da API.
--->
+<!-- Interface do ReservaFácil. O Express serve esta página e os recursos da mesma origem. -->
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Sistema de reserva de salas de estudo e reuniao." />
+    <meta name="description" content="Consulte salas de estudo e reunião e gerencie suas reservas no ReservaFácil." />
+    <meta name="theme-color" content="#12304a" />
     <title>ReservaFácil | Reserva de salas</title>
     <link rel="stylesheet" href="/estilos.css" />
-    <script src="/app.js" defer></script>
+    <script type="module" src="/app.js"></script>
   </head>
   <body>
-    <main class="pagina">
-      <section class="painel" aria-labelledby="titulo">
-        <p class="etiqueta">Projeto de Desenvolvimento Web</p>
-        <h1 id="titulo">ReservaFácil</h1>
-        <p class="introducao">Sistema de reserva de salas de estudo e reunião.</p>
-        <div class="status">
-          <h2>Verificação do servidor</h2>
-          <p id="estado-api" role="status" aria-live="polite">Carregando...</p>
+    <a class="atalho" href="#conteudo">Ir para o conteúdo</a>
+    <header class="cabecalho">
+      <div class="largura barra">
+        <a class="marca" href="/" aria-label="ReservaFácil, início">
+          <span class="marca-icone" aria-hidden="true"></span>
+          <span>Reserva<span class="marca-destaque">Fácil</span></span>
+        </a>
+        <nav id="navegacao" aria-label="Navegação principal" hidden>
+          <a href="#catalogo">Salas</a>
+          <a href="#reservas">Minhas reservas</a>
+          <a href="#gestao" id="link-gestao" hidden>Gestão de salas</a>
+        </nav>
+        <div id="conta" class="conta" hidden>
+          <span id="perfil"></span>
+          <button type="button" id="sair" class="botao secundario pequeno">Sair</button>
         </div>
-        <p class="observacao">Esta é a estrutura inicial. Cadastro, login e reservas serão implementados nas próximas etapas.</p>
+      </div>
+    </header>
+
+    <main id="conteudo" class="largura" tabindex="-1">
+      <noscript><p>Ative o JavaScript para usar o ReservaFácil.</p></noscript>
+
+      <section id="acesso" class="acesso" aria-labelledby="titulo-acesso">
+        <div class="boas-vindas">
+          <h1 id="titulo-acesso">Seu espaço para<br />estudar e reunir.</h1>
+          <p>Consulte o catálogo de salas e reserve um horário para o seu próximo encontro.</p>
+          <div class="ilustracao" aria-hidden="true">
+            <div class="ilustracao-grade"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          </div>
+        </div>
+        <div class="painel acesso-painel">
+          <form id="form-login" method="post" action="/api/auth/login" aria-labelledby="titulo-login" aria-describedby="estado-acesso">
+            <h2 id="titulo-login">Entrar</h2>
+            <p class="subtitulo">Acesse sua conta no ReservaFácil.</p>
+            <div class="campo">
+              <label for="login-email">E-mail</label>
+              <input id="login-email" name="email" inputmode="email" autocomplete="username" maxlength="254" required />
+            </div>
+            <div class="campo">
+              <label for="login-senha">Senha</label>
+              <input id="login-senha" name="senha" type="password" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="botao primario largura-total">Entrar</button>
+            <p class="troca">Primeiro acesso? <button type="button" id="abrir-cadastro" class="botao-link">Criar conta</button></p>
+          </form>
+          <form id="form-cadastro" method="post" action="/api/auth/cadastro" aria-labelledby="titulo-cadastro" aria-describedby="estado-acesso" hidden>
+            <h2 id="titulo-cadastro">Criar conta</h2>
+            <div class="campo">
+              <label for="cadastro-nome">Nome completo</label>
+              <input id="cadastro-nome" name="nome" autocomplete="name" minlength="2" maxlength="120" required />
+            </div>
+            <div class="campo">
+              <label for="cadastro-email">E-mail</label>
+              <input id="cadastro-email" name="email" inputmode="email" autocomplete="username" maxlength="254" required />
+            </div>
+            <div class="campo">
+              <label for="cadastro-senha">Senha</label>
+              <input id="cadastro-senha" name="senha" type="password" autocomplete="new-password" minlength="12" aria-describedby="dica-senha" required />
+              <small id="dica-senha">Pelo menos 12 caracteres, até 72 bytes.</small>
+            </div>
+            <button type="submit" class="botao primario largura-total">Criar conta</button>
+            <p class="troca">Já tem conta? <button type="button" id="abrir-login" class="botao-link">Entrar</button></p>
+          </form>
+          <p id="estado-acesso" class="mensagem" role="status" aria-live="polite"></p>
+        </div>
       </section>
+
+      <div id="painel" hidden>
+        <section class="hero" aria-labelledby="titulo-painel">
+          <div>
+            <h1 id="titulo-painel" tabindex="-1">Reserva de salas</h1>
+            <p>Consulte os espaços e gerencie seus horários.</p>
+          </div>
+          <a class="botao claro" href="#nova-reserva"><span aria-hidden="true">＋</span> Nova reserva</a>
+        </section>
+
+        <section id="catalogo" class="secao" aria-labelledby="titulo-catalogo">
+          <div class="secao-cabecalho">
+            <div><h2 id="titulo-catalogo">Catálogo de salas</h2><p>Consulte capacidade, localização e situação de cada sala.</p></div>
+            <button type="button" id="atualizar-salas" class="botao secundario pequeno">Atualizar salas</button>
+          </div>
+          <p id="estado-salas" class="mensagem" role="status" aria-live="polite"></p>
+          <ul id="lista-salas" class="salas" aria-label="Salas cadastradas"></ul>
+        </section>
+
+        <section id="reservas" class="secao" aria-labelledby="titulo-reservas">
+          <div class="secao-cabecalho">
+            <div><h2 id="titulo-reservas">Minhas reservas</h2><p>Acompanhe suas reservas confirmadas e canceladas.</p></div>
+            <button type="button" id="atualizar-reservas" class="botao secundario pequeno">Atualizar reservas</button>
+          </div>
+          <div class="reservas-layout">
+            <div id="nova-reserva" class="painel">
+              <h3>Nova reserva</h3>
+              <form id="form-reserva" method="post" action="/api/reservas">
+                <div class="campo">
+                  <label for="reserva-sala">Sala</label>
+                  <select id="reserva-sala" name="sala_id" required disabled><option value="">Selecione uma sala ativa</option></select>
+                </div>
+                <div class="campos-duplos">
+                  <div class="campo">
+                    <label for="reserva-data">Data</label>
+                    <input id="reserva-data" name="data_reserva" type="date" required />
+                  </div>
+                  <div class="campo">
+                    <label for="reserva-hora">Hora de início</label>
+                    <select id="reserva-hora" name="hora_inicio" required><option value="">Selecione</option></select>
+                  </div>
+                </div>
+                <p class="dica">A disponibilidade é verificada ao confirmar a reserva.</p>
+                <button type="submit" id="confirmar-reserva" class="botao primario largura-total" disabled>Confirmar reserva</button>
+              </form>
+              <p id="estado-form-reserva" class="mensagem" data-feedback="reservas" role="status" aria-live="polite"></p>
+            </div>
+            <div class="painel listagem">
+              <h3>Histórico de reservas</h3>
+              <p id="estado-reservas" class="mensagem" role="status" aria-live="polite"></p>
+              <p id="estado-acao-reserva" class="mensagem" data-feedback="reservas" role="status" aria-live="polite" tabindex="-1"></p>
+              <div class="tabela-rolagem" id="tabela-reservas" role="region" aria-label="Histórico de reservas" tabindex="0" hidden>
+                <table>
+                  <thead><tr><th scope="col">Sala</th><th scope="col">Data e horário</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+                  <tbody id="linhas-reservas"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section id="gestao" class="secao" aria-labelledby="titulo-gestao" hidden>
+          <div class="secao-cabecalho">
+            <div><h2 id="titulo-gestao">Gestão de salas</h2><p>Cadastre, edite e exclua salas do catálogo.</p></div>
+          </div>
+          <div class="reservas-layout">
+            <div class="painel">
+              <h3 id="titulo-form-sala">Cadastrar sala</h3>
+              <form id="form-sala" method="post" action="/api/salas">
+                <div class="campo">
+                  <label for="sala-nome">Nome</label>
+                  <input id="sala-nome" name="nome" minlength="2" maxlength="120" required />
+                </div>
+                <div class="campo">
+                  <label for="sala-localizacao">Localização</label>
+                  <input id="sala-localizacao" name="localizacao" minlength="2" maxlength="120" required />
+                </div>
+                <div class="campos-duplos">
+                  <div class="campo">
+                    <label for="sala-capacidade">Capacidade</label>
+                    <input id="sala-capacidade" name="capacidade" type="number" min="1" max="300" step="1" required />
+                  </div>
+                  <div class="campo">
+                    <label for="sala-ativa">Situação</label>
+                    <select id="sala-ativa" name="ativa"><option value="1">Ativa</option><option value="0">Inativa</option></select>
+                  </div>
+                </div>
+                <div class="acoes">
+                  <button type="submit" id="salvar-sala" class="botao primario">Cadastrar sala</button>
+                  <button type="button" id="limpar-sala" class="botao secundario" hidden>Cancelar edição</button>
+                </div>
+              </form>
+              <p id="estado-form-sala" class="mensagem" data-feedback="salas" role="status" aria-live="polite"></p>
+            </div>
+            <div class="painel listagem">
+              <h3>Salas cadastradas</h3>
+              <p id="estado-gestao" class="mensagem" role="status" aria-live="polite"></p>
+              <p id="estado-acao-sala" class="mensagem" data-feedback="salas" role="status" aria-live="polite" tabindex="-1"></p>
+              <div class="tabela-rolagem" id="tabela-gestao" role="region" aria-label="Salas cadastradas" tabindex="0" hidden>
+                <table>
+                  <thead><tr><th scope="col">Sala</th><th scope="col">Capacidade</th><th scope="col">Situação</th><th scope="col">Ações</th></tr></thead>
+                  <tbody id="linhas-gestao"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
     </main>
+
+    <dialog id="detalhes" class="painel detalhes" aria-labelledby="titulo-detalhes">
+      <div class="detalhes-cabecalho">
+        <h2 id="titulo-detalhes">Detalhes</h2>
+        <form method="dialog"><button type="submit" class="botao secundario pequeno" autofocus>Fechar</button></form>
+      </div>
+      <p id="estado-detalhes" class="mensagem" role="status" aria-live="polite"></p>
+      <dl id="dados-detalhes" class="dados-detalhes"></dl>
+    </dialog>
   </body>
 </html>

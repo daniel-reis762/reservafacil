@@ -2,7 +2,7 @@
 
 Projeto individual de **Linguagens e Tecnologias para Desenvolvimento Web** (AP2). O ReservaFácil gerencia salas de estudo e reunião e permite reservar horários. A regra principal impede duas reservas confirmadas para a mesma sala, data e hora.
 
-Esta etapa disponibiliza o diagnóstico público, o cadastro de usuários, o login, o CRUD de salas e as operações de reservas pessoais pela API. [Contrato da API](docs/contrato-api.md)
+A interface web reúne cadastro, login, catálogo de salas, reservas pessoais e gestão de salas para administradores. O Express serve a interface e a API na mesma origem. [Contrato da API](docs/contrato-api.md)
 
 ## Tecnologias
 
@@ -23,9 +23,9 @@ Esta etapa disponibiliza o diagnóstico público, o cadastro de usuários, o log
 2. Na pasta do projeto, execute `npm ci`.
 3. Se ainda não houver um `.env` local, copie `.env.example` para `.env`. Gere `JWT_SECRET` conforme a seção abaixo, defina `JWT_EXPIRES_IN=15m` e preencha as senhas de demonstração.
 4. Execute `npm run seed` para criar o esquema, as contas e as salas fictícias.
-5. Execute `npm test` (`npm.cmd test` no Windows) para verificar o banco e a API.
+5. Execute `npm test` (`npm.cmd test` no Windows) para verificar o banco, a API e a interface.
 6. Execute `npm start` e abra `http://127.0.0.1:3000`.
-7. Acesse `http://127.0.0.1:3000/api/health` para confirmar a conexão com SQLite. Crie uma conta em `POST /api/auth/cadastro` ou use uma conta de demonstração para fazer login em `POST /api/auth/login`. Envie o token retornado no cabeçalho `Authorization: Bearer <token>` das requisições a `/api/salas` e `/api/reservas`.
+7. Na tela de acesso, escolha **Criar conta** ou entre com uma conta de demonstração. O diagnóstico da conexão SQLite continua disponível em `http://127.0.0.1:3000/api/health`.
 
 `npm run db:init` cria o esquema sem os dados de demonstração. `npm run dev` reinicia o servidor quando os arquivos de código mudam.
 
@@ -66,6 +66,33 @@ DEMO_USUARIO_PASSWORD=RfDemo-Usuario@AP2-2026
 ```
 
 O seed exige pelo menos 12 caracteres e até 72 bytes em UTF-8. Ele grava os hashes bcrypt e preserva as senhas das contas já existentes. Para testar os exemplos quando a base atual já tem outras senhas, use um novo arquivo em `DB_PATH` antes de executar o seed.
+
+## Interface web
+
+O painel apresenta cartões e detalhes de salas, um formulário de reserva e a tabela de reservas pessoais. A gestão de salas aparece para administradores e oferece cadastro, edição e exclusão com confirmação. Somente salas ativas aparecem na seleção da reserva. A API confirma se o horário escolhido está livre.
+
+O cliente centraliza `fetch` e guarda o JWT e o perfil em `sessionStorage` para manter a sessão ao atualizar a página na mesma aba. Ao sair ou receber `401` de uma rota protegida, a interface limpa a sessão e volta ao login. O Express continua validando o token, o papel e a titularidade de cada operação. Os scripts são externos, e os dados da API são renderizados com `textContent`.
+
+### Roteiro de demonstração no navegador
+
+Para usar uma base isolada no Windows PowerShell, configure o `.env` conforme a instalação e execute os comandos abaixo. Use as senhas de demonstração configuradas nessa sessão de terminal ou no `.env`.
+
+```powershell
+$env:DB_PATH = Join-Path $env:TEMP "reservafacil-ap2-$([guid]::NewGuid()).db"
+npm.cmd run seed
+npm.cmd start
+```
+
+1. Abra `http://127.0.0.1:3000` e confira a tela **Entrar**.
+2. Selecione **Criar conta**, preencha um nome, um e-mail novo e uma senha válida. Confira a mensagem de sucesso e o e-mail preenchido no login.
+3. Digite a senha e entre. Confira o catálogo e o histórico vazio em **Minhas reservas**. A gestão aparece apenas para o administrador.
+4. Abra **Detalhes** de uma sala. Confira nome, localização, capacidade e situação. Salas inativas ficam fora do seletor de reservas.
+5. Em **Nova reserva**, escolha uma sala ativa, uma data futura e um horário de 08:00 a 19:00. Confirme e aguarde a atualização automática do histórico.
+6. Na linha da reserva criada, abra **Detalhes** e confira os dados e a situação **Confirmada**.
+7. Tente reservar a mesma sala, data e hora. A API informa que o horário está ocupado, e o histórico continua com uma única reserva para aquele horário.
+8. Clique em **Cancelar** na reserva e confirme. A linha passa a mostrar **Cancelada** no histórico.
+9. Clique em **Sair** e entre com `admin@reservafacil.test` e a senha configurada para a conta. Abra **Gestão de salas**.
+10. Cadastre uma sala de teste, edite sua capacidade ou situação e confira a tabela atualizada. Exclua essa sala após confirmar e verifique que ela desaparece. Tente excluir a sala usada nos passos anteriores e confira que a API informa que há histórico de reservas.
 
 ## Modelo de dados
 
@@ -136,12 +163,14 @@ Os testes usam bancos isolados para verificar o esquema, o seed, a consulta rela
 
 A suíte de cadastro cobre validação, resposta pública, hash bcrypt, login imediato, permissões, limite por IP, concorrência, restrição UNIQUE e preservação das contas de demonstração. [Testes de cadastro](testes/cadastro.test.js)
 
+A suíte da interface verifica HTML, CSS, os módulos JavaScript, respostas das rotas protegidas, erros do cliente, sessão e formatação de datas. O roteiro de demonstração verifica os fluxos e o comportamento visual no navegador. [Testes da interface](testes/interface.test.js)
+
 ## Limites atuais
 
-A página inicial apresenta o diagnóstico. A interface de gestão, a consulta de disponibilidade por horário, a listagem administrativa de reservas e os relatórios seguem planejados. Os contadores de login e cadastro ficam em memória por processo e reiniciam com o servidor.
+A consulta prévia de disponibilidade por horário, a listagem administrativa de todas as reservas e os relatórios seguem planejados. Os contadores de login e cadastro ficam em memória por processo e reiniciam com o servidor.
 
 ## Entrega da AP2
 
 O enunciado exige repositório individual e público, branches e Pull Requests, README completo, código comentado e entrega **no formulário do AVA até 07/12/2026 às 23h59**. A versão final deve estar na `main`, marcada com a tag `ap2-entrega`, com o hash informado no formulário.
 
-O PR #1 (`feature/crud-salas`) e o PR #2 (`feature/reservas-api`) foram integrados à `develop` nos commits `80a3f60` e `70228b8`, respectivamente. A tarefa de cadastro usa a branch `feature/cadastro-usuarios`.
+Os PRs #1 (`feature/crud-salas`), #2 (`feature/reservas-api`) e #3 (`feature/cadastro-usuarios`) foram integrados à `develop` nos commits `80a3f60`, `70228b8` e `5f53eeb`. A tarefa de interface usa a branch `feature/frontend-reservafacil`.
