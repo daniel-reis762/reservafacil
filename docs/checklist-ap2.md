@@ -4,7 +4,7 @@
 - [x] Tema distinto de votacao e hotelaria.
 - [x] Projeto individual, atores e regras definidos.
 - [ ] Repositorio publico no GitHub e verificacao em janela anonima.
-- [x] `develop`, branches de tarefa e PRs #1 (CRUD de salas), #2 (reservas pessoais) e #3 (cadastro público) integrados à `develop`.
+- [x] `develop`, branches de tarefa e PRs #1 (CRUD de salas), #2 (reservas pessoais), #3 (cadastro público) e #4 (interface) integrados à `develop`.
 - [ ] Commits frequentes e descritivos no padrao Conventional Commits.
 - [ ] Nenhum arquivo `.env`, banco local ou `node_modules` versionado.
 
@@ -19,8 +19,8 @@
 - [x] `schema.sql` com PK, FK, NOT NULL e CHECK/UNIQUE.
 - [x] Indice que impede duas reservas confirmadas no mesmo horario.
 - [x] `seed.js` com usuarios e salas de demonstracao.
-- [x] JOIN exposto na API de reservas para nome e localização da sala.
-- [ ] Agregação exposta em uma funcionalidade da API.
+- [x] `JOIN` entre reservas, salas e usuários em `GET /api/admin/reservas`.
+- [x] Agregação com `LEFT JOIN`, `COUNT` e `GROUP BY` em `GET /api/relatorios/salas`, incluindo salas sem reservas.
 - [x] Consultas das reservas parametrizadas.
 
 ## Interface e seguranca
@@ -35,6 +35,7 @@
 - [x] Limites independentes de tentativas para `/api/auth/login` e `/api/auth/cadastro`.
 - [x] Testes de cadastro com SQLite temporário, incluindo validação, concorrência, login imediato e preservação das contas de demonstração.
 - [x] Testes da interface e roteiro de demonstração no [README](../README.md#roteiro-de-demonstração-no-navegador).
+- [x] Painel administrativo de histórico e totais com controle de papel na API e testes de autorização e agregação.
 
 ## Documentacao e apresentacao
 - [ ] Cabeçalhos e JSDoc revisados em todos os arquivos aplicaveis.

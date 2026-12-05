@@ -16,6 +16,8 @@
 | GET | `/api/reservas/:id` | 200, 400, 401, 404 | Titular |
 | POST | `/api/reservas` | 201, 400, 401, 404, 409 | Autenticado |
 | PATCH | `/api/reservas/:id/cancelar` | 200, 400, 401, 404, 409 | Titular |
+| GET | `/api/admin/reservas` | 200, 401, 403 | Administrador |
+| GET | `/api/relatorios/salas` | 200, 401, 403 | Administrador |
 
 O diagnóstico retorna `{"status":"ok","banco":"conectado"}`. Para requisições com corpo, envie `Content-Type: application/json`.
 
@@ -106,6 +108,39 @@ Exemplo do recurso que a API retorna na criação, na consulta, no cancelamento 
 
 `criada_em` e `cancelada_em` são horários do SQLite em UTC, no formato `AAAA-MM-DD HH:MM:SS`. A data e a hora de início são armazenadas no formato local informado no cadastro. O nome e a localização refletem o cadastro atual da sala.
 
+## Consultas administrativas
+
+As duas rotas exigem `Authorization: Bearer <token>` e o papel atual `administrador`. Retornam `401` quando a autenticação está ausente ou inválida e `403` quando a conta autenticada tem outro papel. O sucesso retorna `200` com um array JSON e `Cache-Control: no-store`.
+
+**Histórico geral.** `GET /api/admin/reservas` lista reservas confirmadas e canceladas de todos os titulares em ordem crescente de data, hora e ID. Cada item tem os campos da reserva pessoal e acrescenta `usuario_nome` para identificar o titular junto a `usuario_id`. A consulta retorna `[]` se o histórico estiver vazio.
+
+```json
+[
+  {
+    "id": 5,
+    "usuario_id": 2,
+    "usuario_nome": "Maria Oliveira",
+    "sala_id": 1,
+    "sala_nome": "Sala Leste",
+    "sala_localizacao": "Biblioteca",
+    "data_reserva": "2027-01-15",
+    "hora_inicio": 14,
+    "status": "cancelada",
+    "criada_em": "2027-01-14 18:00:00",
+    "cancelada_em": "2027-01-14 19:00:00"
+  }
+]
+```
+
+**Totais por sala.** `GET /api/relatorios/salas` inclui salas ativas e inativas, em ordem crescente de ID. `total_reservas` conta todos os registros da sala. `confirmadas` e `canceladas` são contagens por situação. Salas sem reservas têm zero nas três contagens. A resposta é `[]` quando não há salas.
+
+```json
+[
+  {"sala_id":1,"sala_nome":"Sala Leste","sala_localizacao":"Biblioteca","total_reservas":1,"confirmadas":0,"canceladas":1},
+  {"sala_id":2,"sala_nome":"Sala Oeste","sala_localizacao":"Anexo","total_reservas":0,"confirmadas":0,"canceladas":0}
+]
+```
+
 ## Erros
 
 Erros retornam um objeto como `{"erro":"Sala não encontrada."}`.
@@ -121,10 +156,3 @@ Erros retornam um objeto como `{"erro":"Sala não encontrada."}`.
 | 415 | Codificação do corpo incompatível |
 | 429 | Limite de login ou de cadastro atingido |
 | 500 | Falha interna, inclusive configuração JWT inválida para a operação ou fuso inválido no cadastro de reserva |
-
-## Rotas planejadas
-
-| Método | Rota | Status previstos | Acesso |
-| --- | --- | --- | --- |
-| GET | `/api/admin/reservas` | 200, 401, 403 | Administrador |
-| GET | `/api/relatorios/salas` | 200, 401, 403 | Administrador |
