@@ -35,7 +35,7 @@ Envie um objeto JSON em `POST /api/auth/cadastro` com exatamente três campos ob
 {"nome":"Maria Oliveira","email":"maria@exemplo.com","senha":"SenhaForte@2026"}
 ```
 
-A resposta `201` inclui `Location: /api/usuarios/3` e `Cache-Control: no-store`. O cabeçalho identifica a conta criada. A consulta de usuários pela API fica fora desta etapa.
+A resposta `201` inclui `Location: /api/usuarios/3` e `Cache-Control: no-store`. Use o corpo da resposta para obter os dados públicos da conta. Uma requisição `GET` ao caminho informado em `Location` retorna `404`.
 
 ```json
 {"id":3,"nome":"Maria Oliveira","email":"maria@exemplo.com","papel":"usuario"}

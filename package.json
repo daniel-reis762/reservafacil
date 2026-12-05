@@ -2,7 +2,7 @@
   "name": "reservafacil",
   "version": "0.1.0",
   "private": true,
-  "description": "Sistema web individual de reserva de salas para a AP2.",
+  "description": "Sistema web de reserva de salas",
   "main": "app.js",
   "scripts": {
     "start": "node app.js",
