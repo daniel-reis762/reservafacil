@@ -9,6 +9,7 @@ const rotaHealth = require('./rotas/health');
 const criarRotaAuth = require('./rotas/auth');
 const rotaSalas = require('./rotas/salas');
 const criarRotaReservas = require('./rotas/reservas');
+const rotaRelatorios = require('./rotas/relatorios');
 const ErroAplicacao = require('./servicos/erro-aplicacao');
 const { abrirBanco } = require('./dados/conexao');
 const { aplicarEsquema } = require('./dados/esquema');
@@ -24,6 +25,7 @@ app.use(interpretarJson);
 app.use(express.static(path.join(__dirname, 'publico')));
 app.use('/api/health', rotaHealth);
 app.use('/api/salas', rotaSalas);
+app.use('/api', rotaRelatorios);
 
 // APIs desconhecidas devolvem JSON, sem expor detalhes internos.
 app.use('/api', (req, res) => {
