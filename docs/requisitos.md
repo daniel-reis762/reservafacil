@@ -14,7 +14,7 @@ Qualquer pessoa pode criar uma conta de papel `usuario` pelo cadastro público e
 ## Recursos e casos de uso
 
 - `usuarios`: nome, e-mail único, hash da senha e papel.
-- `salas`: nome, localização, capacidade e situação ativa ou inativa. O CRUD está disponível pela API.
+- `salas`: nome, localização, capacidade e situação ativa ou inativa. O catálogo e o CRUD administrativo estão disponíveis pela interface e pela API.
 - `reservas` vincula usuário e sala em uma data e faixa de uma hora. A API permite registrar, listar, consultar e cancelar mantendo o histórico.
 
 ## Regras de negócio
@@ -33,7 +33,9 @@ O arquivo `dados/schema.sql` define PK, FK, NOT NULL, CHECK, UNIQUE e um índice
 
 ## Interface e seguranca
 
-O Express serve a página de diagnóstico em HTML, CSS e JavaScript nativos. A interface de gestão deverá usar `fetch`, renderizar dados com `textContent`, mostrar os estados de carregamento, vazio, erro e sucesso e prevenir envios duplicados de formulários.
+O Express serve a interface responsiva em HTML, CSS e JavaScript nativos. O navegador usa `fetch` para cadastro, login, catálogo, gestão de salas e reservas pessoais. As áreas consultadas mostram carregamento, vazio, erro ou os dados recebidos. Formulários desabilitam o botão enquanto enviam uma operação. Cancelamento e exclusão exigem confirmação.
+
+Os rótulos estão associados aos campos. O foco fica visível na navegação por teclado, e as mensagens são anunciadas por regiões de status. O cliente monta o DOM com `createElement` e `textContent`. A sessão fica na aba com `sessionStorage` e termina ao sair ou receber `401` em uma operação protegida. A API aplica as permissões e valida os dados, incluindo a titularidade, o fuso e a disponibilidade.
 
 O servidor usa bcrypt, JWT, controle de acesso por papel, autorização por titularidade, validação de entradas, Helmet e limites independentes para login e cadastro. O cadastro retorna apenas ID, nome, e-mail e papel, com `Cache-Control: no-store`. O [contrato da API](contrato-api.md) descreve os endpoints e os status de resposta.
 
