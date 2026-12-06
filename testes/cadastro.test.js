@@ -83,13 +83,13 @@ async function verificarErro(resposta, status) {
   return corpo.erro;
 }
 
-test('cadastra conta comum e devolve somente dados públicos com Location', async () => {
+test('cadastra conta comum e devolve somente dados públicos', async () => {
   const resposta = await cadastrar({ ...dados, nome: '  Maria Oliveira  ', email: '  MaRiA@ExEmPlO.TeSt  ' });
   assert.equal(resposta.status, 201);
   assert.equal(resposta.headers.get('cache-control'), 'no-store');
   assert.equal(resposta.headers.get('x-content-type-options'), 'nosniff');
   const conta = banco.prepare('SELECT * FROM usuarios WHERE email = ?').get(dados.email);
-  assert.equal(resposta.headers.get('location'), `/api/usuarios/${conta.id}`);
+  assert.equal(resposta.headers.has('location'), false);
   assert.deepEqual(await resposta.json(), { id: conta.id, nome: dados.nome, email: dados.email, papel: 'usuario' });
   assert.equal(conta.email, dados.email);
   assert.notEqual(conta.senha_hash, senha);
