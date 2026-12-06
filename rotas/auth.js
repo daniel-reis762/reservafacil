@@ -42,7 +42,7 @@ function criarRotaAuth(interpretarJson) {
   }, limitarCadastro, interpretarJson, async (req, res, next) => {
     try {
       const usuario = await cadastrar(req.body);
-      res.location(`/api/usuarios/${usuario.id}`).status(201).json(usuario);
+      res.status(201).json(usuario);
     } catch (erro) {
       next(erro);
     }

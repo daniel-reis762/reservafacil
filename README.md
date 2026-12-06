@@ -141,7 +141,7 @@ Envie o seguinte corpo em `POST /api/auth/cadastro` com `Content-Type: applicati
 {"nome":"Maria Oliveira","email":"maria@exemplo.com","senha":"SenhaForte@2026"}
 ```
 
-A resposta `201` traz `Location: /api/usuarios/3`, `Cache-Control: no-store` e os dados públicos da conta.
+A resposta `201` inclui `Cache-Control: no-store` e os dados públicos da conta no corpo JSON.
 
 ```json
 {"id":3,"nome":"Maria Oliveira","email":"maria@exemplo.com","papel":"usuario"}
