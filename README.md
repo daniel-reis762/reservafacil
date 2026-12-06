@@ -21,10 +21,10 @@ O sistema impede duas reservas confirmadas para a mesma sala, data e hora. O Exp
 
 1. Instale o Node.js 22 ou superior.
 2. Na pasta do projeto, execute `npm ci`.
-3. Se ainda não houver um `.env` local, copie `.env.example` para `.env`. Gere `JWT_SECRET`, defina `JWT_EXPIRES_IN=15m` e preencha as senhas de demonstração. [Variáveis de ambiente](#variáveis-de-ambiente)
-4. Execute `npm run seed` para criar o esquema, as contas e as salas fictícias.
+3. Se ainda não houver um `.env` local, copie `.env.example` para `.env`. Gere `JWT_SECRET`, defina `JWT_EXPIRES_IN=15m` e copie os valores de `DEMO_ADMIN_PASSWORD` e `DEMO_USUARIO_PASSWORD` da seção [Usuários de demonstração](#usuários-de-demonstração). [Variáveis de ambiente](#variáveis-de-ambiente)
+4. Para criar uma base nova, aponte `DB_PATH` para um arquivo SQLite que ainda não exista, como `dados/reservafacil-demo.db`. Execute `npm run seed` (`npm.cmd run seed` no Windows) para criar o arquivo, o esquema, as contas e as salas fictícias.
 5. Execute `npm test` (`npm.cmd test` no Windows) para verificar o banco, a API e a interface.
-6. Execute `npm start` e abra `http://127.0.0.1:3000`.
+6. Com o mesmo `DB_PATH` usado no seed, execute `npm start` e abra `http://127.0.0.1:3000`.
 7. Na tela de acesso, escolha **Criar conta** ou entre com uma conta de demonstração. Para verificar a conexão com o SQLite, consulte `http://127.0.0.1:3000/api/health`.
 
 `npm run db:init` cria o esquema sem os dados de demonstração. `npm run dev` reinicia o servidor quando os arquivos de código mudam.
@@ -65,7 +65,7 @@ DEMO_ADMIN_PASSWORD=RfDemo-Admin@Local
 DEMO_USUARIO_PASSWORD=RfDemo-Usuario@Local
 ```
 
-O seed exige pelo menos 12 caracteres e até 72 bytes em UTF-8. Ele grava os hashes bcrypt e preserva as senhas das contas já existentes. Para testar os exemplos quando a base atual já tem outras senhas, use um novo arquivo em `DB_PATH` antes de executar o seed.
+O seed exige pelo menos 12 caracteres e até 72 bytes em UTF-8. Ele grava os hashes bcrypt e preserva as senhas das contas já existentes, mesmo que os valores no `.env` tenham mudado. Se a base atual foi criada com outras senhas, mantenha o arquivo antigo e siga os passos de instalação com um novo `DB_PATH` para entrar com as credenciais da tabela.
 
 ## Interface web
 
