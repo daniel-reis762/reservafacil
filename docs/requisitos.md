@@ -1,39 +1,45 @@
-# Requisitos do ReservaFácil — AP2 individual
+# Requisitos do ReservaFácil
 
 ## Objetivo
 
-Administrar salas de estudo e reuniao e permitir reservas de horarios sem conflitos. A regra principal e impedir duas reservas confirmadas para a mesma sala, data e horario.
+O sistema organiza a reserva de salas de estudo e reunião. Uma sala pode ter apenas uma reserva confirmada para cada combinação de data e hora.
 
-## Atores
+## Perfis de acesso
 
-- **Usuario:** faz cadastro e login, consulta salas ativas, cria reservas, consulta e cancela suas reservas.
-- **Administrador:** faz login, gerencia salas e consulta relatorios e reservas administrativas.
+- **Usuário** faz login, consulta o catálogo de salas e pode criar, listar, consultar e cancelar suas próprias reservas.
+- **Administrador** também gerencia o catálogo de salas e consulta o histórico geral e as contagens por sala. Nas rotas pessoais, segue a mesma restrição de titularidade.
 
-O cadastro publico nao oferece escolha de papel. Administradores de demonstracao sao preparados no seed.
+O cadastro público cria contas com o papel `usuario`. A conta pode fazer login assim que o cadastro é concluído.
 
-## Recursos e casos de uso
+## Recursos
 
-- `usuarios`: nome, e-mail unico, senha em hash e papel.
-- `salas`: nome, localizacao, capacidade e situacao ativa/inativa. CRUD completo via API.
-- `reservas`: vincula usuario e sala em uma data e faixa de uma hora. Permite registrar, consultar e cancelar sem apagar historico.
+- `usuarios`: nome, e-mail único, hash da senha e papel.
+- `salas`: nome, localização, capacidade e situação ativa ou inativa. O catálogo e o CRUD administrativo estão disponíveis pela interface e pela API.
+- `reservas` vincula uma conta a uma sala, data e hora de início. O cancelamento preserva o registro no histórico.
 
-## Regras de negocio
+## Regras de negócio
 
-- **RN01 — conflito:** duas reservas com status `confirmada` nao podem compartilhar sala, data e hora de inicio. A regra sera verificada no servico e ja possui protecao estrutural por indice unico parcial no SQLite.
-- **RN02 — propriedade:** usuario comum so pode consultar detalhes ou cancelar sua propria reserva, usando o ID extraido do JWT no servidor.
-- **RN03 — horario valido:** reservas apenas em horas inteiras de 8 a 19, para periodos de uma hora, em datas e horarios futuros, em salas ativas.
-- **RN04 — integridade do historico:** salas com reservas nao podem ser excluidas; cancelamento altera status e preserva o registro.
+- **RN01 — conflito.** A criação verifica a disponibilidade e retorna `409` quando já existe uma reserva confirmada na mesma sala, data e hora. O índice único parcial garante a regra mesmo com gravações concorrentes.
+- **RN02 — propriedade.** A identidade autenticada delimita a listagem pessoal, a consulta por ID e o cancelamento no SQLite para qualquer papel. Consulta e cancelamento de reserva de outro titular retornam `404`.
+- **RN03 — horário válido.** O serviço valida o formato `AAAA-MM-DD`, o calendário e o início futuro em `APP_TIMEZONE`. A reserva dura uma hora e começa em uma hora inteira de 8 a 19 em sala ativa.
+- **RN04 — cancelamento.** A operação altera atomicamente o status de `confirmada` para `cancelada`, registra `cancelada_em` e libera o horário preservando o histórico. Uma nova tentativa do titular retorna `409`.
+- **Cadastro de conta.** O servidor aceita apenas um objeto JSON com nome de 2 a 120 caracteres após remover espaços das extremidades, e-mail válido de até 254 caracteres e senha de pelo menos 12 caracteres e até 72 bytes em UTF-8. Na forma normalizada, a parte do e-mail anterior ao `@` tem até 64 bytes em UTF-8. O serviço normaliza o e-mail para minúsculas e aplica a unicidade no SQLite. Dados inválidos retornam `400` e e-mail já cadastrado retorna `409`.
+- **Integridade do histórico de salas.** O serviço recusa a exclusão de uma sala com reservas, inclusive canceladas. A chave estrangeira reforça a regra.
+- **Validação de salas.** O nome é único. Nome e localização têm de 2 a 120 caracteres, a capacidade é um inteiro de 1 a 300 e a situação é representada por `0` ou `1`.
+- **Consultas administrativas.** O histórico geral inclui reservas confirmadas e canceladas com sala e titular. O relatório informa total, confirmadas e canceladas para cada sala, com zeros nas salas sem histórico. O servidor exige JWT e papel de administrador.
 
 ## Banco de dados
 
-Arquivo `dados/schema.sql`, com PK, FK, NOT NULL, CHECK, UNIQUE e indice unico parcial. Ao menos uma consulta com JOIN e uma com agregacao serao disponibilizadas por um servico e consumidas pela API na etapa de relatorios.
+O arquivo `dados/schema.sql` define PK, FK, NOT NULL, CHECK, UNIQUE e um índice único parcial. A listagem administrativa combina reservas, salas e usuários com `JOIN`. O relatório por sala usa `LEFT JOIN`, `COUNT` e `GROUP BY`.
 
-## Interface e seguranca
+## Interface e segurança
 
-HTML, CSS e JavaScript nativos servidos pelo Express. Uso de `fetch`, `textContent`, quatro estados (carregando, vazio, erro e sucesso) e bloqueio de clique duplo.
+O Express serve a interface responsiva em HTML, CSS e JavaScript nativos. O navegador usa `fetch` para cadastro, login, catálogo, gestão de salas, reservas pessoais e relatórios administrativos. As áreas consultadas mostram carregamento, vazio, erro ou os dados recebidos. Formulários desabilitam o botão enquanto enviam uma operação. Cancelamento e exclusão exigem confirmação.
 
-Hash bcrypt, JWT, controle de acesso por papel, IDOR, validacao de entradas e mais duas defesas de seguranca: Helmet e limite de tentativas no login.
+Os rótulos estão associados aos campos. O foco fica visível na navegação por teclado, e as mensagens são anunciadas por regiões de status. O cliente monta o DOM com `createElement` e `textContent`. A sessão fica na aba com `sessionStorage` e termina ao sair ou receber `401` em uma operação protegida. A API aplica as permissões e valida os dados, incluindo a titularidade, o fuso e a disponibilidade.
 
-## Limites do MVP
+O servidor usa bcrypt, JWT, controle de acesso por papel, autorização por titularidade, validação de entradas, Helmet e limites independentes para login e cadastro. O cadastro retorna apenas ID, nome, e-mail e papel, com `Cache-Control: no-store`. O [contrato da API](contrato-api.md) descreve os endpoints e os status de resposta.
 
-Nao incluir pagamento, integracao com calendario externo, notificacoes por e-mail, recorrencia semanal ou multiplas horas por reserva. Esses recursos nao sao exigidos e aumentariam o risco de atraso.
+## Escopo
+
+As reservas são avulsas e duram uma hora. Pagamentos, integração com calendários e notificações por e-mail ficam fora do escopo do sistema.
