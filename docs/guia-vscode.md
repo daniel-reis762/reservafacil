@@ -1,9 +1,7 @@
 # Executar o ReservaFácil no VS Code
 
-1. Abra a pasta do repositório no VS Code e confirme a versão do Node.js no terminal integrado com `node --version`. Use a versão 22 ou superior.
-2. Execute `npm ci`.
-3. Configure o `.env` local com as senhas fictícias de demonstração, a chave JWT aleatória e o prazo de expiração descritos no [README](../README.md).
-4. Execute `npm run seed` para preparar o esquema e inserir as contas e salas fictícias.
-5. Execute `npm.cmd test` no terminal do Windows.
-6. Execute `npm start` e acesse `http://127.0.0.1:3000/api/health`. A resposta esperada é `{"status":"ok","banco":"conectado"}`.
-7. Faça login com uma conta de demonstração e use o token retornado para consultar o catálogo. A conta administrativa também pode cadastrar, atualizar e excluir salas conforme o [contrato da API](contrato-api.md).
+Abra a pasta do projeto no VS Code e use o terminal integrado para instalar as dependências, configurar o ambiente e iniciar o servidor. O projeto requer Node.js 22 ou superior. No Windows, use `npm.cmd` se o PowerShell bloquear o script `npm.ps1`. [Instalação e execução](../README.md#instalação-e-execução)
+
+Com o servidor em execução, abra `http://127.0.0.1:3000` e entre com uma conta de demonstração. Para verificar a conexão com o SQLite, acesse `http://127.0.0.1:3000/api/health`. A resposta esperada é `{"status":"ok","banco":"conectado"}`. [Usuários de demonstração](../README.md#usuários-de-demonstração)
+
+Para consultar o catálogo diretamente pela API, faça login em `POST /api/auth/login` e envie o token em `Authorization: Bearer <token>` na requisição a `GET /api/salas`. [Contrato da API](contrato-api.md#login-e-autorização)

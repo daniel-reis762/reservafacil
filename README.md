@@ -1,8 +1,8 @@
-# ReservaFácil — Sistema Web de Reserva de Salas
+# ReservaFácil
 
-Projeto individual de **Linguagens e Tecnologias para Desenvolvimento Web** (AP2). O ReservaFácil gerencia salas de estudo e reunião e permite reservar horários. A regra principal impede duas reservas confirmadas para a mesma sala, data e hora.
+O ReservaFácil é um sistema web para reservar salas de estudo e reunião. Usuários consultam o catálogo, reservam horários e acompanham suas reservas. Administradores gerenciam as salas e consultam o histórico geral e os totais de reservas por sala.
 
-A interface web reúne cadastro, login, catálogo de salas, reservas pessoais, gestão de salas e relatórios administrativos. O Express serve a interface e a API na mesma origem. [Contrato da API](docs/contrato-api.md)
+O sistema impede duas reservas confirmadas para a mesma sala, data e hora. O Express serve a interface e a API na mesma origem. [Contrato da API](docs/contrato-api.md)
 
 ## Tecnologias
 
@@ -12,20 +12,20 @@ A interface web reúne cadastro, login, catálogo de salas, reservas pessoais, g
 - bcrypt, jsonwebtoken, Helmet e express-rate-limit.
 - `node:test` e `node:assert/strict` para testes automatizados.
 
-## Atores e casos de uso
+## Perfis de acesso
 
 - **Usuário** pode criar uma conta, fazer login, consultar salas e criar, listar, consultar e cancelar suas próprias reservas.
 - **Administrador** pode gerenciar o catálogo, consultar o histórico de todos os titulares e ver os totais de reservas por sala. A exclusão de uma sala exige que ela não tenha histórico.
 
-## Instalar e executar esta etapa
+## Instalação e execução
 
 1. Instale o Node.js 22 ou superior.
 2. Na pasta do projeto, execute `npm ci`.
-3. Se ainda não houver um `.env` local, copie `.env.example` para `.env`. Gere `JWT_SECRET` conforme a seção abaixo, defina `JWT_EXPIRES_IN=15m` e preencha as senhas de demonstração.
+3. Se ainda não houver um `.env` local, copie `.env.example` para `.env`. Gere `JWT_SECRET`, defina `JWT_EXPIRES_IN=15m` e preencha as senhas de demonstração. [Variáveis de ambiente](#variáveis-de-ambiente)
 4. Execute `npm run seed` para criar o esquema, as contas e as salas fictícias.
 5. Execute `npm test` (`npm.cmd test` no Windows) para verificar o banco, a API e a interface.
 6. Execute `npm start` e abra `http://127.0.0.1:3000`.
-7. Na tela de acesso, escolha **Criar conta** ou entre com uma conta de demonstração. O diagnóstico da conexão SQLite continua disponível em `http://127.0.0.1:3000/api/health`.
+7. Na tela de acesso, escolha **Criar conta** ou entre com uma conta de demonstração. Para verificar a conexão com o SQLite, consulte `http://127.0.0.1:3000/api/health`.
 
 `npm run db:init` cria o esquema sem os dados de demonstração. `npm run dev` reinicia o servidor quando os arquivos de código mudam.
 
@@ -55,14 +55,14 @@ Estas contas e senhas são exemplos públicos para demonstração local.
 
 | Papel | E-mail de demonstração | Senha fictícia | Variável |
 | --- | --- | --- | --- |
-| Administrador | `admin@reservafacil.test` | `RfDemo-Admin@AP2-2026` | `DEMO_ADMIN_PASSWORD` |
-| Usuário | `usuario@reservafacil.test` | `RfDemo-Usuario@AP2-2026` | `DEMO_USUARIO_PASSWORD` |
+| Administrador | `admin@reservafacil.test` | `RfDemo-Admin@Local` | `DEMO_ADMIN_PASSWORD` |
+| Usuário | `usuario@reservafacil.test` | `RfDemo-Usuario@Local` | `DEMO_USUARIO_PASSWORD` |
 
-Para reproduzir a demonstração, adicione estas linhas ao `.env` local e execute `npm run seed`.
+Para criar as contas com as senhas da tabela, configure o `.env` local e execute `npm run seed`.
 
 ```dotenv
-DEMO_ADMIN_PASSWORD=RfDemo-Admin@AP2-2026
-DEMO_USUARIO_PASSWORD=RfDemo-Usuario@AP2-2026
+DEMO_ADMIN_PASSWORD=RfDemo-Admin@Local
+DEMO_USUARIO_PASSWORD=RfDemo-Usuario@Local
 ```
 
 O seed exige pelo menos 12 caracteres e até 72 bytes em UTF-8. Ele grava os hashes bcrypt e preserva as senhas das contas já existentes. Para testar os exemplos quando a base atual já tem outras senhas, use um novo arquivo em `DB_PATH` antes de executar o seed.
@@ -75,37 +75,44 @@ Em **Relatórios**, o administrador consulta as reservas confirmadas e cancelada
 
 O cliente centraliza `fetch` e guarda o JWT e o perfil em `sessionStorage` para manter a sessão ao atualizar a página na mesma aba. Ao sair ou receber `401` de uma rota protegida, a interface limpa a sessão e volta ao login. O Express continua validando o token, o papel e a titularidade de cada operação. Os scripts são externos, e os dados da API são renderizados com `textContent`.
 
-### Roteiro de demonstração no navegador
+### Verificação no navegador
 
 Para usar uma base isolada no Windows PowerShell, configure o `.env` conforme a instalação e execute os comandos abaixo. Use as senhas de demonstração configuradas nessa sessão de terminal ou no `.env`.
 
 ```powershell
-$env:DB_PATH = Join-Path $env:TEMP "reservafacil-ap2-$([guid]::NewGuid()).db"
+$env:DB_PATH = Join-Path $env:TEMP "reservafacil-teste-$([guid]::NewGuid()).db"
 npm.cmd run seed
 npm.cmd start
 ```
 
-1. Abra `http://127.0.0.1:3000` e confira a tela **Entrar**.
-2. Selecione **Criar conta**, preencha um nome, um e-mail novo e uma senha válida. Confira a mensagem de sucesso e o e-mail preenchido no login.
-3. Digite a senha e entre. Confira o catálogo e o histórico vazio em **Minhas reservas**. A gestão aparece apenas para o administrador.
-4. Abra **Detalhes** de uma sala. Confira nome, localização, capacidade e situação. Salas inativas ficam fora do seletor de reservas.
-5. Em **Nova reserva**, escolha uma sala ativa, uma data futura e um horário de 08:00 a 19:00. Confirme e aguarde a atualização automática do histórico.
-6. Na linha da reserva criada, abra **Detalhes** e confira os dados e a situação **Confirmada**.
-7. Tente reservar a mesma sala, data e hora. A API informa que o horário está ocupado, e o histórico continua com uma única reserva para aquele horário.
-8. Clique em **Cancelar** na reserva e confirme. A linha passa a mostrar **Cancelada** no histórico.
-9. Clique em **Sair** e entre com `admin@reservafacil.test` e a senha configurada para a conta. Abra **Gestão de salas**.
-10. Cadastre uma sala de teste, edite sua capacidade ou situação e confira a tabela atualizada. Exclua essa sala após confirmar e verifique que ela desaparece. Tente excluir a sala usada nos passos anteriores e confira que a API informa que há histórico de reservas.
-11. Em **Relatórios**, atualize o histórico e os totais. Confira a reserva cancelada, o nome de seu titular e a contagem de canceladas na sala usada. Uma sala sem histórico deve exibir zero nas três colunas.
+1. Abra `http://127.0.0.1:3000` e selecione **Criar conta**. Depois do cadastro, o formulário de login já traz o e-mail da conta.
+2. Entre e consulte **Detalhes** de uma sala no catálogo. A ficha mostra nome, localização, capacidade e situação. O histórico em **Minhas reservas** começa vazio para uma conta nova.
+3. Em **Nova reserva**, escolha uma sala ativa, uma data futura e um horário de 08:00 a 19:00. Ao confirmar, a reserva aparece no histórico com a situação **Confirmada** e pode ser consultada em **Detalhes**.
+4. Tente reservar novamente a mesma sala, data e hora. O sistema informa que o horário está ocupado. Cancele a reserva existente para liberar o horário. Ela passa a aparecer como **Cancelada**.
+5. Saia e entre com a conta de administrador. Em **Gestão de salas**, cadastre, edite e exclua uma sala sem reservas. Ao tentar excluir a sala usada no teste de reserva, a API informa que ela tem histórico.
+6. Em **Relatórios**, consulte a reserva cancelada e seu titular. Confira a contagem de canceladas da sala usada e os zeros nas três colunas de uma sala sem histórico.
+
+## Arquitetura
+
+O Express serve a interface e a API. As rotas aplicam a autenticação e delegam as operações aos serviços. Os serviços validam as regras de negócio, e a camada de dados executa as consultas e transações no SQLite.
+
+| Caminho | Responsabilidade |
+| --- | --- |
+| [app.js](app.js) | Configuração do Express, registro das rotas e tratamento de erros |
+| [publico/](publico/) | Interface em HTML, CSS e JavaScript e cliente HTTP |
+| [rotas/](rotas/) e [middlewares/](middlewares/) | Endpoints, autenticação e controle de acesso |
+| [servicos/](servicos/) | Validação e regras de negócio |
+| [dados/](dados/) | Conexão, esquema, consultas SQL e transações |
 
 ## Modelo de dados
 
-- `usuarios`: PK `id`, email UNIQUE sem diferenca de caixa, hash da senha e papel validado por CHECK.
-- `salas`: PK `id`, nome UNIQUE, capacidade validada por CHECK e indicador de disponibilidade.
-- `reservas`: PK `id`, FK `usuario_id` e `sala_id`, data, hora inicial e status. O indice unico parcial em `(sala_id, data_reserva, hora_inicio)` impede reservas confirmadas duplicadas; o cancelamento preserva o historico e libera o horario.
+- `usuarios` guarda o ID, o nome, o e-mail único, o hash da senha e o papel da conta. O e-mail é comparado sem distinção entre maiúsculas e minúsculas. O esquema valida o papel com `CHECK`.
+- `salas` guarda o ID, o nome único, a localização, a capacidade e a situação ativa ou inativa. O esquema valida a capacidade com `CHECK`.
+- `reservas` vincula a conta e a sala por `usuario_id` e `sala_id` e registra data, hora de início e situação. O índice único parcial em `(sala_id, data_reserva, hora_inicio)` impede duas confirmações no mesmo horário. O cancelamento libera o horário e preserva o histórico.
 
-Arquivo de referencia: [`dados/schema.sql`](dados/schema.sql). O seed fica em [`dados/seed.js`](dados/seed.js).
+[Esquema SQLite](dados/schema.sql) · [Carga de dados de demonstração](dados/seed.js)
 
-## API disponivel nesta etapa
+## API
 
 | Método | Rota | Status previstos para a operação | Acesso |
 | --- | --- | --- | --- |
@@ -157,28 +164,23 @@ Use o e-mail e a senha em `POST /api/auth/login` para receber o JWT. O [contrato
 | Autenticação e permissões | A API valida a chave, a assinatura e a expiração do JWT. A autorização usa o papel atual no banco e reserva as alterações no catálogo de salas a administradores. | [Serviço de autenticação](servicos/auth.js), [middleware](middlewares/auth.js), [rotas de salas](rotas/salas.js), [dados de usuários](dados/usuarios.js) |
 | Proteções HTTP e SQL | O Express aplica Helmet e centraliza as mensagens públicas de erro. As consultas vinculam os parâmetros recebidos. | [Aplicação Express](app.js), [dados de salas](dados/salas.js), [dados de usuários](dados/usuarios.js) |
 
-## Documentacao e testes
+## Documentação e testes
 
 - [Requisitos e regras](docs/requisitos.md)
 - [Contrato da API](docs/contrato-api.md)
-- [Decisoes tecnicas](docs/decisoes.md)
-- [Checklist da AP2](docs/checklist-ap2.md)
-- [Guia VS Code](docs/guia-vscode.md)
+- [Decisões técnicas](docs/decisoes.md)
+- [Execução no VS Code](docs/guia-vscode.md)
+
+Na última execução, `npm test` aprovou 84 testes sem falhas. A persistência também foi verificada com SQLite temporário ao reiniciar o servidor e autenticar novamente a conta cadastrada.
 
 Os testes usam bancos isolados para verificar o esquema, o seed, a consulta relacional, o diagnóstico, o login e as permissões do CRUD de salas. A suíte de reservas usa um relógio controlado para testar datas e inclui concorrência, conflito no SQLite, titularidade e preservação do histórico.
 
 A suíte de cadastro cobre validação, resposta pública, hash bcrypt, login imediato, permissões, limite por IP, concorrência, restrição UNIQUE e preservação das contas de demonstração. [Testes de cadastro](testes/cadastro.test.js)
 
-A suíte da interface verifica HTML, CSS, os módulos JavaScript, respostas das rotas protegidas, erros do cliente, sessão e formatação de datas. O roteiro de demonstração verifica os fluxos e o comportamento visual no navegador. [Testes da interface](testes/interface.test.js)
+A suíte da interface verifica os arquivos estáticos, as respostas das rotas protegidas, o tratamento de erros no cliente, a sessão e a formatação de datas. Os fluxos também podem ser conferidos manualmente. [Testes da interface](testes/interface.test.js) · [Verificação no navegador](#verificação-no-navegador)
 
 A suíte de relatórios verifica autenticação, papel atual, associação entre reserva, sala e titular, contagem por situação, salas sem reservas e isolamento das consultas pessoais. [Testes dos relatórios](testes/relatorios.test.js)
 
 ## Limites atuais
 
-A consulta prévia de disponibilidade por horário segue planejada. Os relatórios consultam todo o histórico em uma única resposta, sem paginação. Os contadores de login e cadastro ficam em memória por processo e reiniciam com o servidor.
-
-## Entrega da AP2
-
-O enunciado exige repositório individual e público, branches e Pull Requests, README completo, código comentado e entrega **no formulário do AVA até 07/12/2026 às 23h59**. A versão final deve estar na `main`, marcada com a tag `ap2-entrega`, com o hash informado no formulário.
-
-Os PRs #1 (`feature/crud-salas`), #2 (`feature/reservas-api`), #3 (`feature/cadastro-usuarios`) e #4 (`feature/frontend-reservafacil`) foram integrados à `develop` nos commits `80a3f60`, `70228b8`, `5f53eeb` e `c7998f1`. A etapa de relatórios usa a branch `feature/relatorios-administrativos`.
+A API verifica a disponibilidade ao receber o pedido de reserva. Os relatórios retornam todos os registros em uma única resposta. Os contadores de login e cadastro ficam em memória por processo e reiniciam com o servidor.

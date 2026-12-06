@@ -9,6 +9,8 @@ const emailAscii = /^[\x20-\x7e]+$/;
  * Registra uma comparação Unicode para variantes que escapam ao NOCASE do SQLite.
  * @param {import('better-sqlite3').Database} banco Conexão exclusiva da operação.
  * @param {string} email E-mail procurado.
+ * @returns {void} Registra a função SQL na conexão recebida.
+ * @throws {Error} Se falhar a preparação da expressão de comparação ou o registro da função no SQLite.
  */
 function registrarComparacaoEmail(banco, email) {
   const literal = email.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
